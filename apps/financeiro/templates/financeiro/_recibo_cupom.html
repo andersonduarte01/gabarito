@@ -1,0 +1,146 @@
+<!-- Documento do recibo (cupom térmico) — 80mm / 58mm -->
+{% if formato == '58mm' %}
+<style>@page { size: 58mm auto; margin: 2mm; } body { font-size: 10px; }</style>
+{% else %}
+<style>@page { size: 80mm auto; margin: 3mm; } body { font-size: 11px; }</style>
+{% endif %}
+
+<div class="font-mono text-slate-900 mx-auto print:mx-0 my-4 print:my-0 bg-white rounded-xl print:rounded-none p-4 shadow-md print:shadow-none"
+     style="{% if formato == '58mm' %}max-width: 200px;{% else %}max-width: 280px;{% endif %}">
+
+    <!-- Cabeçalho -->
+    <div class="text-center border-b-2 border-dashed border-slate-400 pb-3 mb-3">
+        <p class="font-black text-sm uppercase leading-tight">{{ escola.nome }}</p>
+        {% if escola.endereco %}
+        <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">
+            {{ escola.endereco.logradouro }}{% if escola.endereco.numero %}, {{ escola.endereco.numero }}{% endif %}
+        </p>
+        {% endif %}
+        {% if escola.telefone %}
+        <p class="text-[10px] text-slate-500">{{ escola.telefone }}</p>
+        {% endif %}
+    </div>
+
+    <!-- Título -->
+    <div class="text-center mb-3">
+        <p class="font-black tracking-widest uppercase text-xs">RECIBO DE PAGAMENTO</p>
+        <p class="text-[10px] text-slate-500">Nº {{ cobranca.pk }}</p>
+    </div>
+
+    <!-- Dados do aluno -->
+    <div class="border-b border-dashed border-slate-300 pb-3 mb-3 text-[10px] space-y-1">
+        <div class="flex justify-between">
+            <span class="text-slate-500">Aluno</span>
+            <span class="font-semibold text-right max-w-[60%] leading-tight">{{ cobranca.aluno.nome_completo }}</span>
+        </div>
+        <div class="flex justify-between">
+            <span class="text-slate-500">Matrícula</span>
+            <span class="font-semibold">{{ cobranca.aluno.matricula }}</span>
+        </div>
+        {% if matricula_ativa %}
+        <div class="flex justify-between">
+            <span class="text-slate-500">Turma</span>
+            <span class="font-semibold">{{ matricula_ativa.turma.nome }}</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Descrição -->
+    <div class="border-b border-dashed border-slate-300 pb-3 mb-3 text-[10px] space-y-1">
+        <div class="flex justify-between">
+            <span class="text-slate-500">Descrição</span>
+            <span class="font-semibold text-right max-w-[60%] leading-tight">{{ cobranca.descricao }}</span>
+        </div>
+        {% if cobranca.competencia %}
+        <div class="flex justify-between">
+            <span class="text-slate-500">Referência</span>
+            <span class="font-semibold">{{ cobranca.competencia|date:"m/Y" }}</span>
+        </div>
+        {% endif %}
+        <div class="flex justify-between">
+            <span class="text-slate-500">Vencimento</span>
+            <span class="font-semibold">{{ cobranca.vencimento|date:"d/m/Y" }}</span>
+        </div>
+    </div>
+
+    <!-- Valores -->
+    <div class="border-b border-dashed border-slate-300 pb-3 mb-3 text-[10px] space-y-1">
+        <div class="flex justify-between">
+            <span class="text-slate-500">Valor bruto</span>
+            <span>R$ {{ cobranca.valor_bruto|floatformat:2 }}</span>
+        </div>
+        {% if cobranca.valor_bruto != cobranca.valor_liquido %}
+        <div class="flex justify-between">
+            <span class="text-slate-500">Desconto</span>
+            <span class="text-emerald-700">- R$ {{ cobranca.desconto|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        {% if cobranca.valor_multa > 0 %}
+        <div class="flex justify-between">
+            <span class="text-slate-500">Multa</span>
+            <span class="text-red-600">+ R$ {{ cobranca.valor_multa|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        {% if cobranca.valor_juros > 0 %}
+        <div class="flex justify-between">
+            <span class="text-slate-500">Juros</span>
+            <span class="text-red-600">+ R$ {{ cobranca.valor_juros|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        <div class="flex justify-between font-black text-xs pt-1 border-t border-slate-200">
+            <span>TOTAL</span>
+            <span>R$ {{ cobranca.valor_final|floatformat:2 }}</span>
+        </div>
+    </div>
+
+    <!-- Pagamentos -->
+    {% if pagamentos %}
+    <div class="border-b border-dashed border-slate-300 pb-3 mb-3 text-[10px] space-y-1">
+        {% for p in pagamentos %}
+        <div class="flex justify-between">
+            <span class="text-slate-500">{{ p.get_forma_pagamento_display }}</span>
+            <span class="font-semibold text-emerald-700">R$ {{ p.valor_pago|floatformat:2 }}</span>
+        </div>
+        <p class="text-[9px] text-slate-400 pl-2">{{ p.pago_em|date:"d/m/Y H:i" }}</p>
+        {% endfor %}
+        <div class="flex justify-between font-bold text-xs pt-1 border-t border-slate-200">
+            <span>Total pago</span>
+            <span class="text-emerald-700">R$ {{ total_pago|floatformat:2 }}</span>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Saldo -->
+    {% if valor_restante > 0 %}
+    <div class="flex justify-between font-bold text-xs bg-amber-50 px-2 py-1.5 rounded border border-amber-200 mb-3">
+        <span class="text-amber-800">Saldo em aberto</span>
+        <span class="text-amber-800">R$ {{ valor_restante|floatformat:2 }}</span>
+    </div>
+    {% endif %}
+
+    <!-- Status -->
+    <div class="text-center mb-4">
+        {% if cobranca.status == 'CANCELADO' %}
+        <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold uppercase tracking-widest">CANCELADO</span>
+        {% elif cobranca.status == 'PAGO' %}
+        <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase tracking-widest">QUITADO</span>
+        {% elif total_pago > 0 %}
+        <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold uppercase tracking-widest">PARCIAL</span>
+        {% else %}
+        <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase tracking-widest">PENDENTE</span>
+        {% endif %}
+    </div>
+
+    <!-- Assinatura -->
+    <div class="text-center text-[10px] text-slate-500 mt-4">
+        <div class="border-t border-slate-400 mb-1 mx-4"></div>
+        <p>Assinatura do Responsável</p>
+    </div>
+
+    <!-- Rodapé -->
+    <div class="text-center text-[9px] text-slate-400 mt-4 pt-3 border-t border-dashed border-slate-300">
+        <p>EduCare · {{ escola.nome }}</p>
+        <p>{% now "d/m/Y H:i" %}</p>
+    </div>
+
+</div>

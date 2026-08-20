@@ -1,0 +1,9 @@
+<!-- Alternador de formato de impressão -->
+<div class="flex items-center rounded-xl border border-slate-200 overflow-hidden text-xs font-semibold">
+    <a href="?formato=a4"
+       class="px-3 py-1.5 {% if formato == 'a4' or not formato %}bg-blue-600 text-white{% else %}text-slate-500 hover:bg-slate-50{% endif %}">A4</a>
+    <a href="?formato=80mm"
+       class="px-3 py-1.5 border-l border-slate-200 {% if formato == '80mm' %}bg-blue-600 text-white{% else %}text-slate-500 hover:bg-slate-50{% endif %}">80mm</a>
+    <a href="?formato=58mm"
+       class="px-3 py-1.5 border-l border-slate-200 {% if formato == '58mm' %}bg-blue-600 text-white{% else %}text-slate-500 hover:bg-slate-50{% endif %}">58mm</a>
+</div>

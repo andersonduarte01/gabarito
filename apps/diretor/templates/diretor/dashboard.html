@@ -154,6 +154,11 @@
                 sem cobranças vencidas
             {% endif %}
         </p>
+        {% if alunos_inadimplentes_criticos > 0 %}
+        <p class="text-xs font-medium text-red-500 mt-1.5">
+            ⚠ {{ alunos_inadimplentes_criticos }} aluno{{ alunos_inadimplentes_criticos|pluralize }} com 2+ meses em atraso
+        </p>
+        {% endif %}
     </a>
 
     {# Avaliações sem nota #}

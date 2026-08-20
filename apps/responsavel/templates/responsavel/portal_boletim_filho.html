@@ -1,0 +1,139 @@
+{% extends "base/base_responsavel.html" %}
+
+{% block titulo %}Boletim — {{ aluno.nome_completo }}{% endblock %}
+{% block page_title %}Boletim do Filho{% endblock %}
+
+{% block conteudo %}
+
+<a href="{% url 'responsavel:portal_dashboard' %}"
+   class="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-violet-600 dark:text-slate-400 dark:hover:text-violet-400 mb-4 transition-colors">
+    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+    Dashboard
+</a>
+
+<div class="mb-6 flex items-center justify-between">
+    <div>
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white">Boletim Escolar</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            {{ aluno.nome_completo }}
+            {% if ano_letivo %} — Ano Letivo {{ ano_letivo.ano }}{% endif %}
+        </p>
+    </div>
+    {% if ano_letivo %}
+    <span class="text-xs font-medium px-3 py-1 rounded-full
+        {% if ano_letivo.status == 'EM_ANDAMENTO' %}bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400
+        {% else %}bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300{% endif %}">
+        {{ ano_letivo.get_status_display }}
+    </span>
+    {% endif %}
+</div>
+
+{% if not linhas %}
+<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-12 text-center">
+    <div class="w-14 h-14 rounded-2xl bg-violet-50 dark:bg-violet-900/30 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="book-open-check" class="w-7 h-7 text-violet-500"></i>
+    </div>
+    <h3 class="text-base font-semibold text-slate-700 dark:text-slate-200 mb-1">Nenhum resultado disponível</h3>
+    <p class="text-sm text-slate-400">As notas aparecerão aqui assim que forem lançadas pelo professor.</p>
+</div>
+
+{% else %}
+
+{% if periodos %}
+<div class="flex flex-wrap gap-2 mb-5">
+    {% for p in periodos %}
+    <span class="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700 px-3 py-1 rounded-full">
+        {{ p.nome }}
+        <span class="text-slate-400 dark:text-slate-500 font-normal ml-1">
+            {{ p.data_inicio|date:"d/m" }} – {{ p.data_fim|date:"d/m" }}
+        </span>
+    </span>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+
+    <div class="grid border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/50 px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide"
+         style="grid-template-columns: 1fr {% for p in periodos %}auto {% endfor %}auto;">
+        <span>Matéria</span>
+        {% for p in periodos %}
+        <span class="text-center w-20">{{ p.nome }}</span>
+        {% endfor %}
+        <span class="text-center w-20">Anual</span>
+    </div>
+
+    <div class="divide-y divide-slate-50 dark:divide-slate-700/50">
+        {% for linha in linhas %}
+        <div class="grid items-center px-5 py-3.5"
+             style="grid-template-columns: 1fr {% for p in periodos %}auto {% endfor %}auto;">
+
+            <div class="min-w-0 pr-4">
+                <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{{ linha.materia.nome }}</p>
+            </div>
+
+            {% for col in linha.colunas %}
+            <div class="w-20 text-center">
+                {% if col %}
+                <p class="text-sm font-bold
+                    {% if col.media_periodo is not None %}
+                        {% if col.situacao_periodo == 'APROVADO' %}text-emerald-600 dark:text-emerald-400
+                        {% elif col.situacao_periodo == 'RECUPERACAO' %}text-amber-600 dark:text-amber-400
+                        {% elif col.situacao_periodo == 'REPROVADO' %}text-red-600 dark:text-red-400
+                        {% else %}text-slate-700 dark:text-slate-200{% endif %}
+                    {% else %}text-slate-300 dark:text-slate-600{% endif %}">
+                    {% if col.media_periodo is not None %}{{ col.media_periodo|floatformat:1 }}{% else %}—{% endif %}
+                </p>
+                <span class="text-[10px] font-medium mt-0.5 block
+                    {% if col.situacao_periodo == 'APROVADO' %}text-emerald-500
+                    {% elif col.situacao_periodo == 'RECUPERACAO' %}text-amber-500
+                    {% elif col.situacao_periodo == 'REPROVADO' %}text-red-500
+                    {% else %}text-slate-400{% endif %}">
+                    {% if col.media_periodo is not None %}{{ col.get_situacao_periodo_display }}{% endif %}
+                </span>
+                {% else %}
+                <p class="text-sm text-slate-300 dark:text-slate-600">—</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <div class="w-20 text-center">
+                {% if linha.anual %}
+                <p class="text-sm font-bold
+                    {% if linha.anual.situacao_final == 'APROVADO' or linha.anual.situacao_final == 'APROVADO_CONSELHO' %}text-emerald-600 dark:text-emerald-400
+                    {% else %}text-red-600 dark:text-red-400{% endif %}">
+                    {% if linha.anual.media_anual is not None %}{{ linha.anual.media_anual|floatformat:1 }}{% else %}—{% endif %}
+                </p>
+                <span class="text-[10px] font-medium mt-0.5 block
+                    {% if linha.anual.situacao_final == 'APROVADO' or linha.anual.situacao_final == 'APROVADO_CONSELHO' %}text-emerald-500
+                    {% else %}text-red-500{% endif %}">
+                    {{ linha.anual.get_situacao_final_display }}
+                </span>
+                {% else %}
+                <p class="text-sm text-slate-300 dark:text-slate-600">—</p>
+                {% endif %}
+            </div>
+
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="flex flex-wrap gap-3 mt-4">
+    <span class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>Aprovado
+    </span>
+    <span class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>Recuperação
+    </span>
+    <span class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+        <span class="w-2.5 h-2.5 rounded-full bg-red-500 shrink-0"></span>Reprovado
+    </span>
+    <span class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+        <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0"></span>Em curso / sem nota
+    </span>
+</div>
+
+{% endif %}
+
+{% endblock %}

@@ -1,10 +1,10 @@
-﻿{% extends base_template %}
+{% extends base_template %}
 
 {% block titulo %}Cobrança #{{ cobranca.pk }} — {{ escola.nome }}{% endblock %}
 {% block page_title %}Financeiro{% endblock %}
 
 {% block sidebar_nav %}
-{% if papel.tipo == 'COLABORADOR' %}
+{% if papel.tipo == 'FUNCIONARIO' %}
 {% include "colaborador/_nav.html" with active="financeiro" %}
 {% else %}
 {% include "diretor/_nav.html" with active="financeiro" %}
@@ -12,9 +12,10 @@
 {% endblock %}
 
 {% block conteudo %}
-<div>
+<div class="space-y-5">
 
-    <div class="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 mb-6">
+    <!-- Breadcrumb -->
+    <div class="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
         <a href="{% url 'financeiro:dashboard' %}" class="hover:text-[#0d6efd] transition-colors">Financeiro</a>
         <i data-lucide="chevron-right" class="w-3 h-3"></i>
         <a href="{% url 'financeiro:lista_cobrancas' %}" class="hover:text-[#0d6efd] transition-colors">Cobranças</a>
@@ -22,98 +23,759 @@
         <span class="text-slate-600 dark:text-slate-300">#{{ cobranca.pk }}</span>
     </div>
 
-    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-6 mb-6">
-        <div class="flex items-start justify-between gap-4 flex-wrap">
-            <div>
-                <div class="flex items-center gap-2 mb-1">
-                    <h2 class="text-base font-semibold text-slate-900 dark:text-white">{{ cobranca.descricao }}</h2>
-                    {% if cobranca.status == 'PENDENTE' %}
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-600">Pendente</span>
-                    {% elif cobranca.status == 'PAGO' %}
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600">Pago</span>
-                    {% elif cobranca.status == 'VENCIDO' %}
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-red-100 dark:bg-red-900/30 text-red-500">Vencido</span>
-                    {% else %}
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-700 text-slate-500">Cancelado</span>
-                    {% endif %}
-                </div>
-                <p class="text-xs text-slate-400 dark:text-slate-500">
-                    Criado em {{ cobranca.criado_em|date:"d/m/Y H:i" }}
-                    {% if cobranca.criado_por %} por {{ cobranca.criado_por.nome }}{% endif %}
-                </p>
+    <!-- Banner: pagamento parcial -->
+    {% if total_pago > 0 and cobranca.status != 'CANCELADO' and cobranca.status != 'PAGO' %}
+    <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50
+                rounded-2xl px-5 py-4">
+        <div class="flex items-center justify-between gap-4 mb-3">
+            <div class="flex items-center gap-2">
+                <i data-lucide="clock" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                <span class="text-sm font-semibold text-amber-800 dark:text-amber-300">Pagamento parcial registrado</span>
             </div>
-            <div class="text-right">
-                <p class="text-2xl font-bold text-slate-900 dark:text-white">R$ {{ cobranca.valor }}</p>
-                <p class="text-xs text-slate-400 dark:text-slate-500">Vencimento: {{ cobranca.vencimento|date:"d/m/Y" }}</p>
-            </div>
+            <span class="text-sm font-bold text-amber-800 dark:text-amber-300">{{ pct_pago }}%</span>
         </div>
-
-        <!-- Dados -->
-        <div class="mt-5 pt-5 border-t border-slate-100 dark:border-slate-700 grid grid-cols-2 md:grid-cols-3 gap-4">
-            <div>
-                <p class="text-[10px] text-slate-400 uppercase tracking-wide">Aluno</p>
-                <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
-                    <a href="{% url 'aluno:detalhe' cobranca.aluno.pk %}" class="hover:text-[#0d6efd]">
-                        {{ cobranca.aluno.nome_completo }}
-                    </a>
-                </p>
-            </div>
-            {% if cobranca.responsavel_financeiro %}
-            <div>
-                <p class="text-[10px] text-slate-400 uppercase tracking-wide">Responsável Financeiro</p>
-                <p class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ cobranca.responsavel_financeiro.nome }}</p>
-                {% if cobranca.responsavel_financeiro.telefone %}
-                <p class="text-xs text-slate-400">{{ cobranca.responsavel_financeiro.telefone }}</p>
-                {% endif %}
-            </div>
-            {% endif %}
-            <div>
-                <p class="text-[10px] text-slate-400 uppercase tracking-wide">Gateway</p>
-                <p class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ cobranca.get_gateway_display }}</p>
-                {% if cobranca.gateway_id %}
-                <p class="text-xs text-slate-400 font-mono">{{ cobranca.gateway_id }}</p>
-                {% endif %}
-            </div>
-            {% if cobranca.plano_financeiro %}
-            <div>
-                <p class="text-[10px] text-slate-400 uppercase tracking-wide">Plano</p>
-                <p class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ cobranca.plano_financeiro.nome }}</p>
-            </div>
-            {% endif %}
-            {% if cobranca.pago_em %}
-            <div>
-                <p class="text-[10px] text-slate-400 uppercase tracking-wide">Pago em</p>
-                <p class="text-sm font-medium text-emerald-600">{{ cobranca.pago_em|date:"d/m/Y H:i" }}</p>
-            </div>
-            {% endif %}
+        <div class="w-full h-2 bg-amber-200 dark:bg-amber-800 rounded-full overflow-hidden mb-3">
+            <div class="h-full bg-amber-500 dark:bg-amber-400 rounded-full transition-all"
+                 style="width: {{ pct_pago }}%"></div>
         </div>
-    </div>
-
-    <!-- Ações -->
-    {% if cobranca.status not in 'PAGO,CANCELADO' %}
-    <div class="flex flex-wrap gap-2">
-        {% if cobranca.status == 'PENDENTE' or cobranca.status == 'VENCIDO' %}
-        <form method="post" action="{% url 'financeiro:pagar_cobranca' cobranca.pk %}">
-            {% csrf_token %}
-            <button type="submit"
-                    class="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 transition-colors">
-                <i data-lucide="check-circle" class="w-4 h-4"></i>
-                Registrar Pagamento Manual
-            </button>
-        </form>
-        {% endif %}
-        <form method="post" action="{% url 'financeiro:cancelar_cobranca' cobranca.pk %}"
-              onsubmit="return confirm('Cancelar esta cobrança? Esta ação não pode ser desfeita.')">
-            {% csrf_token %}
-            <button type="submit"
-                    class="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-red-600
-                           border border-red-200 dark:border-red-800 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
-                <i data-lucide="x-circle" class="w-4 h-4"></i>
-                Cancelar Cobrança
-            </button>
-        </form>
+        <div class="flex items-center justify-between text-xs text-amber-700 dark:text-amber-400">
+            <span>Recebido: <strong>R$ {{ total_pago|floatformat:2 }}</strong></span>
+            <span>Total: <strong>R$ {{ cobranca.valor_final|floatformat:2 }}</strong></span>
+            <span class="font-semibold text-amber-800 dark:text-amber-300">
+                Saldo: <strong>R$ {{ valor_restante|floatformat:2 }}</strong>
+            </span>
+        </div>
     </div>
     {% endif %}
 
+    <!-- Banner: quitado -->
+    {% if cobranca.status == 'PAGO' %}
+    <div class="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700/50
+                rounded-2xl px-5 py-4 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full bg-emerald-100 dark:bg-emerald-900/50
+                    flex items-center justify-center shrink-0">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+        </div>
+        <div>
+            <p class="text-sm font-semibold text-emerald-800 dark:text-emerald-300">Cobrança quitada</p>
+            <p class="text-xs text-emerald-600 dark:text-emerald-500">
+                Total recebido: R$ {{ total_pago|floatformat:2 }}
+                {% if pagamentos %} · Último pagamento em {{ pagamentos.0.pago_em|date:"d/m/Y" }}{% endif %}
+            </p>
+        </div>
+        <a href="{% url 'financeiro:recibo_cobranca' cobranca.pk %}"
+           target="_blank"
+           class="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
+                  bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400
+                  hover:bg-emerald-200 dark:hover:bg-emerald-900/60 transition-colors shrink-0">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            Imprimir recibo
+        </a>
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+        <!-- ══════════════════════════════════════
+             COLUNA PRINCIPAL (2/3)
+        ══════════════════════════════════════ -->
+        <div class="lg:col-span-2 space-y-5">
+
+            <!-- Card: cabeçalho da cobrança -->
+            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm">
+
+                <!-- Header -->
+                <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700">
+                    <div class="flex items-start justify-between gap-4 flex-wrap">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap mb-1.5">
+                                <h2 class="text-base font-bold text-slate-900 dark:text-white">
+                                    {{ cobranca.descricao }}
+                                </h2>
+                                <!-- Tipo -->
+                                {% if cobranca.tipo == 'MATRICULA' %}
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold
+                                             bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400">
+                                    Matrícula
+                                </span>
+                                {% elif cobranca.tipo == 'MENSALIDADE' %}
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold
+                                             bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400">
+                                    Mensalidade
+                                </span>
+                                {% else %}
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold
+                                             bg-slate-100 dark:bg-slate-700 text-slate-500">
+                                    Avulso
+                                </span>
+                                {% endif %}
+                                <!-- Status -->
+                                {% if cobranca.status == 'PREVISTA' %}
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold
+                                             bg-slate-100 dark:bg-slate-700 text-slate-500">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Prevista
+                                </span>
+                                {% elif cobranca.status == 'PENDENTE' %}
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold
+                                             bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>Pendente
+                                </span>
+                                {% elif cobranca.status == 'PAGO' %}
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold
+                                             bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Pago
+                                </span>
+                                {% elif cobranca.status == 'VENCIDO' %}
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold
+                                             bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>Vencido
+                                </span>
+                                {% else %}
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold
+                                             bg-slate-200 dark:bg-slate-700 text-slate-400">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Cancelado
+                                </span>
+                                {% endif %}
+                            </div>
+                            <div class="flex items-center gap-3 flex-wrap text-xs text-slate-400">
+                                {% if cobranca.competencia %}
+                                <span class="inline-flex items-center gap-1">
+                                    <i data-lucide="calendar" class="w-3 h-3"></i>
+                                    Ref. {{ cobranca.competencia|date:"N/Y" }}
+                                </span>
+                                {% endif %}
+                                <span class="inline-flex items-center gap-1
+                                             {% if cobranca.status == 'VENCIDO' %}text-red-400{% endif %}">
+                                    <i data-lucide="clock" class="w-3 h-3"></i>
+                                    Venc. {{ cobranca.vencimento|date:"d/m/Y" }}
+                                </span>
+                                <span class="inline-flex items-center gap-1">
+                                    <i data-lucide="file-plus" class="w-3 h-3"></i>
+                                    Criado {{ cobranca.criado_em|date:"d/m/Y" }}
+                                    {% if cobranca.criado_por %}por {{ cobranca.criado_por.get_full_name|default:cobranca.criado_por.email }}{% endif %}
+                                </span>
+                            </div>
+                            {% if cobranca.reemissao_de %}
+                            <p class="text-xs text-amber-500 mt-1.5 flex items-center gap-1">
+                                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                                Reemissão da cobrança
+                                <a href="{% url 'financeiro:detalhe_cobranca' cobranca.reemissao_de.pk %}"
+                                   class="underline hover:text-amber-700">#{{ cobranca.reemissao_de.pk }}</a>
+                            </p>
+                            {% endif %}
+                        </div>
+                        <!-- Valor -->
+                        <div class="text-right shrink-0">
+                            <p class="text-3xl font-bold text-slate-900 dark:text-white leading-none">
+                                R$ {{ cobranca.valor_final|floatformat:2 }}
+                            </p>
+                            {% if cobranca.status == 'PAGO' %}
+                            <p class="text-xs text-emerald-500 mt-1 font-medium">Quitado</p>
+                            {% elif total_pago > 0 %}
+                            <p class="text-xs text-amber-500 mt-1">
+                                Pago: R$ {{ total_pago|floatformat:2 }}<br>
+                                <span class="font-semibold">Falta: R$ {{ valor_restante|floatformat:2 }}</span>
+                            </p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Composição do valor -->
+                <div class="px-6 py-4">
+                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-3">
+                        Composição do valor
+                    </p>
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-500 dark:text-slate-400">Valor bruto</span>
+                            <span class="text-slate-700 dark:text-slate-200 font-medium">
+                                R$ {{ cobranca.valor_bruto|floatformat:2 }}
+                            </span>
+                        </div>
+                        {% if cobranca.valor_bruto != cobranca.valor_liquido %}
+                        <div class="flex justify-between text-sm">
+                            <span class="text-emerald-500">Desconto</span>
+                            <span class="text-emerald-600 font-medium">
+                                − R$ {{ cobranca.valor_bruto|add:"-"|add:cobranca.valor_liquido|floatformat:2 }}
+                            </span>
+                        </div>
+                        <div class="flex justify-between text-sm border-t border-dashed border-slate-200 dark:border-slate-600 pt-2">
+                            <span class="text-slate-500 dark:text-slate-400">Valor líquido</span>
+                            <span class="text-slate-700 dark:text-slate-200 font-medium">
+                                R$ {{ cobranca.valor_liquido|floatformat:2 }}
+                            </span>
+                        </div>
+                        {% endif %}
+                        {% if cobranca.valor_multa > 0 %}
+                        <div class="flex justify-between text-sm">
+                            <span class="text-red-400">+ Multa por atraso</span>
+                            <span class="text-red-500 font-medium">R$ {{ cobranca.valor_multa|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
+                        {% if cobranca.valor_juros > 0 %}
+                        <div class="flex justify-between text-sm">
+                            <span class="text-red-400">+ Juros acumulados</span>
+                            <span class="text-red-500 font-medium">R$ {{ cobranca.valor_juros|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="flex justify-between text-sm font-bold
+                                    border-t border-slate-200 dark:border-slate-600 pt-2">
+                            <span class="text-slate-700 dark:text-slate-200">Total</span>
+                            <span class="text-slate-900 dark:text-white">
+                                R$ {{ cobranca.valor_final|floatformat:2 }}
+                            </span>
+                        </div>
+                        {% if total_pago > 0 %}
+                        <div class="flex justify-between text-sm">
+                            <span class="text-emerald-500">− Já recebido</span>
+                            <span class="text-emerald-600 font-medium">R$ {{ total_pago|floatformat:2 }}</span>
+                        </div>
+                        <div class="flex justify-between text-sm font-bold
+                                    border-t border-slate-200 dark:border-slate-600 pt-2">
+                            <span class="{% if valor_restante > 0 %}text-amber-600 dark:text-amber-400{% else %}text-emerald-600{% endif %}">
+                                Saldo restante
+                            </span>
+                            <span class="{% if valor_restante > 0 %}text-amber-700 dark:text-amber-400{% else %}text-emerald-600{% endif %}">
+                                R$ {{ valor_restante|floatformat:2 }}
+                            </span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card: aluno + turma + responsáveis -->
+            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm">
+                <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700">
+                    <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Aluno e Responsáveis</h3>
+                </div>
+                <div class="px-6 py-5 space-y-4">
+
+                    <!-- Aluno -->
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/30
+                                    flex items-center justify-center shrink-0">
+                            <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400 select-none">
+                                {{ cobranca.aluno.nome_completo|first|upper }}
+                            </span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <a href="{% url 'aluno:detalhe' cobranca.aluno.pk %}"
+                               class="text-sm font-semibold text-slate-800 dark:text-slate-100
+                                      hover:text-[#0d6efd] transition-colors">
+                                {{ cobranca.aluno.nome_completo }}
+                            </a>
+                            <div class="flex items-center gap-3 mt-0.5 text-xs text-slate-400 flex-wrap">
+                                <span class="flex items-center gap-1">
+                                    <i data-lucide="hash" class="w-3 h-3"></i>
+                                    Mat. {{ cobranca.aluno.matricula }}
+                                </span>
+                                {% if matricula_ativa %}
+                                <span class="flex items-center gap-1">
+                                    <i data-lucide="door-open" class="w-3 h-3"></i>
+                                    {{ matricula_ativa.turma.nome }}
+                                </span>
+                                <span class="flex items-center gap-1">
+                                    <i data-lucide="graduation-cap" class="w-3 h-3"></i>
+                                    {{ matricula_ativa.turma.serie.nome }}
+                                </span>
+                                <span class="flex items-center gap-1">
+                                    <i data-lucide="calendar" class="w-3 h-3"></i>
+                                    {{ matricula_ativa.ano_letivo.ano }}
+                                </span>
+                                {% else %}
+                                <span class="text-slate-300 dark:text-slate-600 italic">Sem matrícula ativa</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Responsáveis -->
+                    {% if responsaveis %}
+                    <div class="border-t border-slate-100 dark:border-slate-700 pt-4">
+                        <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-3">
+                            Responsáveis vinculados
+                        </p>
+                        <div class="space-y-2.5">
+                            {% for v in responsaveis %}
+                            <div class="flex items-center gap-3">
+                                <div class="w-7 h-7 rounded-full bg-violet-100 dark:bg-violet-900/30
+                                            flex items-center justify-center shrink-0">
+                                    <span class="text-xs font-bold text-violet-600 dark:text-violet-400 select-none">
+                                        {{ v.responsavel.nome|first|upper }}
+                                    </span>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">
+                                        {{ v.responsavel.nome }}
+                                        <span class="text-xs font-normal text-slate-400 ml-1">
+                                            {{ v.get_parentesco_display }}
+                                        </span>
+                                    </p>
+                                    <div class="flex items-center gap-3 text-xs text-slate-400 flex-wrap">
+                                        {% if v.responsavel.telefone %}
+                                        <span class="flex items-center gap-1">
+                                            <i data-lucide="phone" class="w-3 h-3"></i>
+                                            {{ v.responsavel.telefone }}
+                                        </span>
+                                        {% endif %}
+                                        {% if v.responsavel.email %}
+                                        <span class="flex items-center gap-1">
+                                            <i data-lucide="mail" class="w-3 h-3"></i>
+                                            {{ v.responsavel.email }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="border-t border-slate-100 dark:border-slate-700 pt-4">
+                        <p class="text-xs text-slate-400 italic">Nenhum responsável vinculado ao aluno.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Card: histórico de pagamentos -->
+            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm">
+                <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700">
+                    <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        Registros de Pagamento
+                        {% if pagamentos %}
+                        <span class="ml-1 text-xs font-normal text-slate-400">({{ pagamentos|length }})</span>
+                        {% endif %}
+                    </h3>
+                    {% if pagamentos %}
+                    <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                        Total: R$ {{ total_pago|floatformat:2 }}
+                    </span>
+                    {% endif %}
+                </div>
+                {% if pagamentos %}
+                <div class="divide-y divide-slate-100 dark:divide-slate-700">
+                    {% for p in pagamentos %}
+                    <div class="flex items-start justify-between px-6 py-4 gap-3">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/30
+                                        flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="check" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                                        R$ {{ p.valor_pago|floatformat:2 }}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full
+                                                 text-[10px] font-medium
+                                                 bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400">
+                                        {% if p.forma_pagamento == 'DINHEIRO' %}
+                                        <i data-lucide="banknote" class="w-2.5 h-2.5"></i>
+                                        {% elif p.forma_pagamento == 'PIX' %}
+                                        <i data-lucide="qr-code" class="w-2.5 h-2.5"></i>
+                                        {% elif p.forma_pagamento == 'CARTAO' %}
+                                        <i data-lucide="credit-card" class="w-2.5 h-2.5"></i>
+                                        {% elif p.forma_pagamento == 'BOLETO' %}
+                                        <i data-lucide="file-text" class="w-2.5 h-2.5"></i>
+                                        {% else %}
+                                        <i data-lucide="arrow-right-left" class="w-2.5 h-2.5"></i>
+                                        {% endif %}
+                                        {{ p.get_forma_pagamento_display }}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-400 mt-0.5">
+                                    {{ p.pago_em|date:"d/m/Y \à\s H:i" }}
+                                    {% if p.registrado_por %}
+                                    · por {{ p.registrado_por.get_full_name|default:p.registrado_por.email }}
+                                    {% endif %}
+                                </p>
+                                {% if p.observacao %}
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 italic">
+                                    "{{ p.observacao }}"
+                                </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <!-- Recibo individual por pagamento (futuro) -->
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="flex flex-col items-center justify-center py-10 text-center px-6">
+                    <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700
+                                flex items-center justify-center mb-3">
+                        <i data-lucide="receipt" class="w-5 h-5 text-slate-300 dark:text-slate-500"></i>
+                    </div>
+                    <p class="text-sm text-slate-400">Nenhum pagamento registrado.</p>
+                    {% if cobranca.status == 'PENDENTE' or cobranca.status == 'VENCIDO' %}
+                    <p class="text-xs text-slate-300 dark:text-slate-600 mt-1">
+                        Use "Registrar Pagamento" na barra lateral.
+                    </p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+
+        <!-- ══════════════════════════════════════
+             COLUNA LATERAL (1/3)
+        ══════════════════════════════════════ -->
+        <div class="space-y-4">
+
+            <!-- Ações -->
+            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-5">
+                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-3">Ações</p>
+                <div class="space-y-2">
+
+                    {% if cobranca.status == 'PENDENTE' or cobranca.status == 'VENCIDO' %}
+                    <button type="button"
+                            data-modal-target="modal-pagamento"
+                            data-modal-toggle="modal-pagamento"
+                            class="flex items-center gap-2 w-full px-4 py-2.5 text-sm font-semibold text-white
+                                   bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors">
+                        <i data-lucide="circle-dollar-sign" class="w-4 h-4"></i>
+                        Registrar Pagamento
+                    </button>
+                    {% endif %}
+
+                    <!-- Recibo -->
+                    {% if pagamentos %}
+                    <a href="{% url 'financeiro:recibo_cobranca' cobranca.pk %}" target="_blank"
+                       class="flex items-center gap-2 w-full px-4 py-2.5 text-sm font-medium
+                              text-slate-700 dark:text-slate-200
+                              border border-slate-200 dark:border-slate-600 rounded-xl
+                              hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        {% if cobranca.status == 'PAGO' %}Imprimir recibo{% else %}Recibo parcial{% endif %}
+                    </a>
+                    {% endif %}
+
+                    {% if cobranca.status != 'PAGO' and cobranca.status != 'CANCELADO' %}
+                    <form method="post" action="{% url 'financeiro:reemitir_cobranca' cobranca.pk %}">
+                        {% csrf_token %}
+                        <button type="submit"
+                                class="flex items-center gap-2 w-full px-4 py-2.5 text-sm font-medium
+                                       text-slate-600 dark:text-slate-300
+                                       border border-slate-200 dark:border-slate-600 rounded-xl
+                                       hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            Reemitir Cobrança
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    {% if papel.tipo == 'DIRETOR' and cobranca.status != 'PAGO' and cobranca.status != 'CANCELADO' %}
+                    <button type="button"
+                            data-modal-target="modal-cancelar"
+                            data-modal-toggle="modal-cancelar"
+                            class="flex items-center gap-2 w-full px-4 py-2.5 text-sm font-medium text-red-600
+                                   border border-red-200 dark:border-red-800 rounded-xl
+                                   hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                        Cancelar Cobrança
+                    </button>
+                    {% endif %}
+
+                    <a href="{% url 'financeiro:lista_cobrancas' %}"
+                       class="flex items-center gap-2 w-full px-4 py-2.5 text-sm
+                              text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        Voltar às cobranças
+                    </a>
+                </div>
+            </div>
+
+            <!-- Metadados -->
+            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-5 space-y-3">
+                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Informações</p>
+
+                <div>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-wide">Identificador</p>
+                    <p class="text-sm font-mono font-medium text-slate-700 dark:text-slate-200 mt-0.5">
+                        #{{ cobranca.pk }}
+                    </p>
+                </div>
+                <div>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-wide">Vencimento</p>
+                    <p class="text-sm font-medium mt-0.5
+                               {% if cobranca.status == 'VENCIDO' %}text-red-500{% else %}text-slate-700 dark:text-slate-200{% endif %}">
+                        {{ cobranca.vencimento|date:"d/m/Y" }}
+                    </p>
+                </div>
+                {% if cobranca.competencia %}
+                <div>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-wide">Referência</p>
+                    <p class="text-sm font-medium text-slate-700 dark:text-slate-200 mt-0.5">
+                        {{ cobranca.competencia|date:"F/Y" }}
+                    </p>
+                </div>
+                {% endif %}
+                <div>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-wide">Criado em</p>
+                    <p class="text-sm font-medium text-slate-700 dark:text-slate-200 mt-0.5">
+                        {{ cobranca.criado_em|date:"d/m/Y H:i" }}
+                    </p>
+                    {% if cobranca.criado_por %}
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        {{ cobranca.criado_por.get_full_name|default:cobranca.criado_por.email }}
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Reemissões -->
+            {% if cobranca.reemissoes.exists %}
+            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-5">
+                <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-3">Reemissões</p>
+                <div class="space-y-1.5">
+                    {% for r in cobranca.reemissoes.all %}
+                    <a href="{% url 'financeiro:detalhe_cobranca' r.pk %}"
+                       class="flex items-center justify-between text-sm p-2.5 rounded-xl
+                              hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                        <span class="text-slate-600 dark:text-slate-300 font-medium">
+                            #{{ r.pk }} — R$ {{ r.valor_final|floatformat:2 }}
+                        </span>
+                        {% if r.status == 'PAGO' %}
+                        <span class="text-[10px] font-semibold text-emerald-600 bg-emerald-100 dark:bg-emerald-900/30
+                                     px-2 py-0.5 rounded-full">Pago</span>
+                        {% elif r.status == 'PENDENTE' %}
+                        <span class="text-[10px] font-semibold text-amber-600 bg-amber-100 dark:bg-amber-900/30
+                                     px-2 py-0.5 rounded-full">Pendente</span>
+                        {% else %}
+                        <span class="text-[10px] font-semibold text-slate-400 bg-slate-100 dark:bg-slate-700
+                                     px-2 py-0.5 rounded-full">{{ r.get_status_display }}</span>
+                        {% endif %}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+
 </div>
+
+<!-- ═══════════════════════════════════════════
+     MODAL — Registrar Pagamento
+════════════════════════════════════════════ -->
+{% if cobranca.status == 'PENDENTE' or cobranca.status == 'VENCIDO' %}
+<div id="modal-pagamento" tabindex="-1" aria-hidden="true"
+     class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-[100]
+            justify-center items-center w-full md:inset-0 h-full max-h-full">
+    <div class="relative w-full max-w-2xl p-4">
+        <div class="relative bg-white dark:bg-slate-800 rounded-2xl shadow-2xl">
+
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/30
+                                flex items-center justify-center shrink-0">
+                        <i data-lucide="circle-dollar-sign" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Registrar Pagamento</h3>
+                        <p class="text-xs text-slate-400">{{ cobranca.aluno.nome_completo }} · #{{ cobranca.pk }}</p>
+                    </div>
+                </div>
+                <button type="button" data-modal-hide="modal-pagamento"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100
+                               dark:hover:bg-slate-700 dark:hover:text-slate-300 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form method="post" action="{% url 'financeiro:pagar_cobranca' cobranca.pk %}">
+                {% csrf_token %}
+                <div class="px-6 py-5 space-y-5">
+
+                    <!-- Resumo compacto -->
+                    <div class="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-4 space-y-3">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                    {{ cobranca.descricao }}
+                                </p>
+                                <p class="text-xs text-slate-400 mt-0.5">
+                                    {{ cobranca.aluno.nome_completo }} · Mat. {{ cobranca.aluno.matricula }}
+                                    {% if matricula_ativa %} · {{ matricula_ativa.turma.nome }}{% endif %}
+                                </p>
+                                {% if responsaveis %}
+                                <p class="text-xs text-slate-400 mt-0.5">
+                                    Resp: {{ responsaveis.0.responsavel.nome }}
+                                    {% if responsaveis.0.responsavel.telefone %} · {{ responsaveis.0.responsavel.telefone }}{% endif %}
+                                </p>
+                                {% endif %}
+                            </div>
+                            <div class="text-right shrink-0">
+                                {% if cobranca.competencia %}
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px]
+                                             font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-600">
+                                    <i data-lucide="calendar" class="w-2.5 h-2.5"></i>
+                                    {{ cobranca.competencia|date:"N/Y" }}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <!-- Breakdown -->
+                        <div class="border-t border-slate-200 dark:border-slate-700 pt-3 space-y-1.5">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-400">Valor bruto</span>
+                                <span class="text-slate-600 dark:text-slate-300">R$ {{ cobranca.valor_bruto|floatformat:2 }}</span>
+                            </div>
+                            {% if cobranca.valor_multa > 0 %}
+                            <div class="flex justify-between text-xs">
+                                <span class="text-red-400">+ Multa</span>
+                                <span class="text-red-500">R$ {{ cobranca.valor_multa|floatformat:2 }}</span>
+                            </div>
+                            {% endif %}
+                            {% if cobranca.valor_juros > 0 %}
+                            <div class="flex justify-between text-xs">
+                                <span class="text-red-400">+ Juros</span>
+                                <span class="text-red-500">R$ {{ cobranca.valor_juros|floatformat:2 }}</span>
+                            </div>
+                            {% endif %}
+                            {% if total_pago > 0 %}
+                            <div class="flex justify-between text-xs">
+                                <span class="text-emerald-500">− Já recebido</span>
+                                <span class="text-emerald-600">R$ {{ total_pago|floatformat:2 }}</span>
+                            </div>
+                            {% endif %}
+                            <div class="flex justify-between text-sm font-bold border-t border-slate-200 dark:border-slate-700 pt-2">
+                                <span class="text-slate-700 dark:text-slate-200">
+                                    {% if total_pago > 0 %}Saldo restante{% else %}Total{% endif %}
+                                </span>
+                                <span class="text-slate-900 dark:text-white">R$ {{ valor_restante|floatformat:2 }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Valor -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                            Valor recebido (R$) <span class="text-red-400">*</span>
+                        </label>
+                        <input type="number" name="valor_pago" step="0.01" min="0.01"
+                               value="{{ valor_restante|floatformat:2 }}" required
+                               class="w-full px-4 py-2.5 text-base font-bold
+                                      bg-white dark:bg-slate-900
+                                      border-2 border-slate-200 dark:border-slate-600 rounded-xl
+                                      text-slate-900 dark:text-slate-100
+                                      focus:outline-none focus:ring-2 focus:ring-emerald-400/30 focus:border-emerald-500
+                                      transition-colors">
+                        <p class="mt-1 text-xs text-slate-400">
+                            Para pagamento parcial, informe apenas o valor recebido agora.
+                        </p>
+                    </div>
+
+                    <!-- Forma de pagamento -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+                            Forma de pagamento <span class="text-red-400">*</span>
+                        </label>
+                        <div class="grid grid-cols-5 gap-2">
+                            {% for val, icon, label in forma_choices %}
+                            <label class="cursor-pointer">
+                                <input type="radio" name="forma_pagamento" value="{{ val }}"
+                                       class="sr-only peer" {% if forloop.first %}checked{% endif %}>
+                                <div class="flex flex-col items-center gap-1.5 py-3 px-1 rounded-xl border-2
+                                            border-slate-200 dark:border-slate-600
+                                            peer-checked:border-emerald-500 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-900/20
+                                            text-slate-400 peer-checked:text-emerald-600 dark:peer-checked:text-emerald-400
+                                            hover:border-slate-300 transition-all text-center">
+                                    <i data-lucide="{{ icon }}" class="w-5 h-5"></i>
+                                    <span class="text-[10px] font-medium leading-tight">{{ label }}</span>
+                                </div>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Observação -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                            Observação <span class="text-slate-300 font-normal">(opcional)</span>
+                        </label>
+                        <textarea name="observacao" rows="2"
+                                  placeholder="Ex: pago em 2 parcelas, acordo verbal…"
+                                  class="w-full px-3 py-2 text-sm resize-none
+                                         bg-white dark:bg-slate-900
+                                         border border-slate-200 dark:border-slate-600 rounded-xl
+                                         text-slate-900 dark:text-slate-100 placeholder-slate-300
+                                         focus:outline-none focus:ring-2 focus:ring-emerald-400/30 focus:border-emerald-500
+                                         transition-colors"></textarea>
+                    </div>
+
+                </div>
+
+                <div class="flex items-center justify-between px-6 py-4 border-t border-slate-100 dark:border-slate-700">
+                    <p class="text-xs text-slate-400">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 inline mr-1 text-slate-300"></i>
+                        {{ request.user.get_full_name|default:request.user.email }}
+                    </p>
+                    <div class="flex items-center gap-2">
+                        <button type="button" data-modal-hide="modal-pagamento"
+                                class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600
+                                       dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit"
+                                class="flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold
+                                       bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-sm">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            Confirmar Pagamento
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════
+     MODAL — Confirmar cancelamento
+════════════════════════════════════════════ -->
+{% if papel.tipo == 'DIRETOR' and cobranca.status != 'PAGO' and cobranca.status != 'CANCELADO' %}
+<div id="modal-cancelar" tabindex="-1" aria-hidden="true"
+     class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-[100]
+            justify-center items-center w-full md:inset-0 h-full max-h-full">
+    <div class="relative w-full max-w-sm p-4">
+        <div class="relative bg-white dark:bg-slate-800 rounded-2xl shadow-xl">
+            <div class="px-6 pt-8 pb-6 text-center">
+                <div class="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30
+                            flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="x-circle" class="w-6 h-6 text-red-500"></i>
+                </div>
+                <h3 class="text-base font-semibold text-slate-900 dark:text-white mb-1">
+                    Cancelar esta cobrança?
+                </h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400">
+                    Esta ação não pode ser desfeita. A cobrança será marcada como cancelada.
+                </p>
+            </div>
+            <div class="flex border-t border-slate-100 dark:border-slate-700">
+                <button type="button" data-modal-hide="modal-cancelar"
+                        class="flex-1 px-4 py-3 text-sm font-medium text-slate-700 dark:text-slate-300
+                               hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors rounded-bl-2xl">
+                    Manter
+                </button>
+                <div class="w-px bg-slate-100 dark:bg-slate-700"></div>
+                <form method="post" action="{% url 'financeiro:cancelar_cobranca' cobranca.pk %}" class="flex-1">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="w-full px-4 py-3 text-sm font-semibold text-red-600 dark:text-red-400
+                                   hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors rounded-br-2xl">
+                        Cancelar cobrança
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 {% endblock %}

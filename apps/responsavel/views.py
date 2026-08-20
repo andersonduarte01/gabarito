@@ -310,6 +310,213 @@ class DashboardResponsavelView(_ResponsavelMixin, View):
         ))
 
 
+class BoletimFilhoView(_ResponsavelMixin, View):
+    template_name = 'responsavel/portal_boletim_filho.html'
+
+    def _get_perfil_e_filho(self, request, aluno_pk):
+        from django.core.exceptions import PermissionDenied
+        from apps.aluno.models import Aluno
+        try:
+            perfil = request.user.perfil_responsavel
+        except Exception:
+            raise PermissionDenied
+        aluno = get_object_or_404(Aluno, pk=aluno_pk, escola=request.escola)
+        if not perfil.vinculos_aluno.filter(aluno=aluno, ativo=True).exists():
+            raise PermissionDenied
+        return perfil, aluno
+
+    def get(self, request, aluno_pk):
+        from collections import defaultdict
+        from apps.boletim.models import ResultadoPeriodo, ResultadoAnual
+        from apps.ano_letivo.models import PeriodoLetivo, TipoPeriodo
+
+        perfil, aluno = self._get_perfil_e_filho(request, aluno_pk)
+
+        matricula = aluno.matriculas.filter(ativo=True).select_related('ano_letivo').first()
+        ano_letivo = periodos = None
+        linhas = []
+
+        if matricula:
+            ano_letivo = matricula.ano_letivo
+            periodos   = list(
+                PeriodoLetivo.objects
+                .filter(ano_letivo=ano_letivo, tipo=TipoPeriodo.LETIVO)
+                .order_by('numero')
+            )
+            resultados = (
+                ResultadoPeriodo.objects
+                .filter(aluno=aluno, ano_letivo=ano_letivo)
+                .select_related('materia', 'periodo_letivo')
+            )
+            matriz   = defaultdict(dict)
+            mat_objs = {}
+            for r in resultados:
+                matriz[r.materia_id][r.periodo_letivo_id] = r
+                mat_objs[r.materia_id] = r.materia
+
+            anuais = {
+                r.materia_id: r
+                for r in ResultadoAnual.objects.filter(aluno=aluno, ano_letivo=ano_letivo)
+            }
+            for mid, materia in sorted(mat_objs.items(), key=lambda x: x[1].nome):
+                linhas.append({
+                    'materia': materia,
+                    'colunas': [matriz[mid].get(p.pk) for p in periodos],
+                    'anual':   anuais.get(mid),
+                })
+
+        return render(request, self.template_name, self._ctx(
+            request,
+            active_nav='dashboard',
+            perfil=perfil,
+            aluno=aluno,
+            ano_letivo=ano_letivo,
+            periodos=periodos or [],
+            linhas=linhas,
+        ))
+
+
+class FrequenciaFilhoView(_ResponsavelMixin, View):
+    template_name = 'responsavel/portal_frequencia_filho.html'
+
+    def _get_perfil_e_filho(self, request, aluno_pk):
+        from django.core.exceptions import PermissionDenied
+        from apps.aluno.models import Aluno
+        try:
+            perfil = request.user.perfil_responsavel
+        except Exception:
+            raise PermissionDenied
+        aluno = get_object_or_404(Aluno, pk=aluno_pk, escola=request.escola)
+        if not perfil.vinculos_aluno.filter(aluno=aluno, ativo=True).exists():
+            raise PermissionDenied
+        return perfil, aluno
+
+    def get(self, request, aluno_pk):
+        from collections import defaultdict
+        from apps.frequencia.models import PresencaAluno
+        from apps.boletim.models import ResultadoPeriodo
+        from apps.ano_letivo.models import PeriodoLetivo, TipoPeriodo
+
+        perfil, aluno = self._get_perfil_e_filho(request, aluno_pk)
+
+        matricula = aluno.matriculas.filter(ativo=True).select_related('ano_letivo').first()
+        ano_letivo = periodos = None
+        por_materia     = []
+        faltas_recentes = []
+
+        if matricula:
+            ano_letivo = matricula.ano_letivo
+            periodos   = list(
+                PeriodoLetivo.objects
+                .filter(ano_letivo=ano_letivo, tipo=TipoPeriodo.LETIVO)
+                .order_by('numero')
+            )
+            resultados = (
+                ResultadoPeriodo.objects
+                .filter(aluno=aluno, ano_letivo=ano_letivo)
+                .select_related('materia', 'periodo_letivo')
+                .order_by('materia__nome', 'periodo_letivo__numero')
+            )
+            mat_map  = defaultdict(list)
+            mat_nome = {}
+            for r in resultados:
+                mat_map[r.materia_id].append(r)
+                mat_nome[r.materia_id] = r.materia.nome
+
+            for mid, regs in sorted(mat_map.items(), key=lambda x: mat_nome[x[0]]):
+                com_dados  = [r for r in regs if r.frequencia_percentual is not None]
+                media_freq = (
+                    sum(float(r.frequencia_percentual) for r in com_dados) / len(com_dados)
+                    if com_dados else None
+                )
+                por_materia.append({
+                    'materia':    regs[0].materia,
+                    'periodos':   regs,
+                    'media_freq': media_freq,
+                })
+
+            faltas_recentes = list(
+                PresencaAluno.objects
+                .filter(
+                    aluno=aluno,
+                    registro__ano_letivo=ano_letivo,
+                    presente=False,
+                    justificado=False,
+                )
+                .select_related('registro__materia', 'registro__periodo_letivo')
+                .order_by('-registro__data')[:20]
+            )
+
+        return render(request, self.template_name, self._ctx(
+            request,
+            active_nav='dashboard',
+            perfil=perfil,
+            aluno=aluno,
+            ano_letivo=ano_letivo,
+            periodos=periodos or [],
+            por_materia=por_materia,
+            faltas_recentes=faltas_recentes,
+        ))
+
+
+class FinanceiroResponsavelView(_ResponsavelMixin, View):
+    template_name = 'responsavel/portal_financeiro.html'
+
+    def get(self, request):
+        from apps.financeiro.models import CobrancaAluno, StatusCobranca
+
+        try:
+            perfil = request.user.perfil_responsavel
+        except Exception:
+            perfil = None
+
+        filhos_financeiro = []
+        total_pendente = 0
+        total_vencido  = 0
+
+        if perfil:
+            vinculos = (
+                perfil.vinculos_aluno
+                .filter(ativo=True)
+                .select_related('aluno')
+                .order_by('aluno__nome_completo')
+            )
+            for v in vinculos:
+                aluno = v.aluno
+                cobranças = (
+                    CobrancaAluno.objects
+                    .filter(
+                        aluno=aluno,
+                        status__in=[
+                            StatusCobranca.PENDENTE,
+                            StatusCobranca.VENCIDO,
+                            StatusCobranca.PAGO,
+                        ],
+                    )
+                    .order_by('-vencimento')
+                )
+                pen = sum(c.valor_final for c in cobranças if c.status == StatusCobranca.PENDENTE)
+                ven = sum(c.valor_final for c in cobranças if c.status == StatusCobranca.VENCIDO)
+                total_pendente += pen
+                total_vencido  += ven
+                filhos_financeiro.append({
+                    'aluno':     aluno,
+                    'vinculo':   v,
+                    'cobranças': list(cobranças),
+                    'pendente':  pen,
+                    'vencido':   ven,
+                })
+
+        return render(request, self.template_name, self._ctx(
+            request,
+            active_nav='financeiro',
+            perfil=perfil,
+            filhos_financeiro=filhos_financeiro,
+            total_pendente=total_pendente,
+            total_vencido=total_vencido,
+        ))
+
+
 class PerfilResponsavelView(_ResponsavelMixin, View):
     template_name = 'responsavel/portal_perfil.html'
 

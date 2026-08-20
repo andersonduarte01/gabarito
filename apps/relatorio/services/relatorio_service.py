@@ -417,7 +417,7 @@ def gerar_inadimplencia(escola, data_inicio=None, data_fim=None, turma=None, for
     qs = CobrancaAluno.objects.filter(
         aluno__escola=escola,
         status=StatusCobranca.VENCIDO,
-    ).select_related('aluno', 'responsavel_financeiro', 'plano_financeiro').order_by('vencimento')
+    ).select_related('aluno').prefetch_related('aluno__responsaveis__responsavel').order_by('vencimento')
 
     if data_inicio:
         qs = qs.filter(vencimento__gte=data_inicio)
@@ -469,7 +469,7 @@ def gerar_extrato_financeiro(escola, data_inicio, data_fim, formato='html'):
         aluno__escola=escola,
         vencimento__gte=data_inicio,
         vencimento__lte=data_fim,
-    ).select_related('aluno', 'plano_financeiro').order_by('vencimento', 'status')
+    ).select_related('aluno').order_by('vencimento', 'status')
 
     totais = {}
     for status in StatusCobranca:

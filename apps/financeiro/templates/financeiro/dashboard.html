@@ -1,10 +1,10 @@
-﻿{% extends base_template %}
+{% extends base_template %}
 
 {% block titulo %}Financeiro — {{ escola.nome }}{% endblock %}
 {% block page_title %}Financeiro{% endblock %}
 
 {% block sidebar_nav %}
-{% if papel.tipo == 'COLABORADOR' %}
+{% if papel.tipo == 'FUNCIONARIO' %}
 {% include "colaborador/_nav.html" with active="financeiro" %}
 {% else %}
 {% include "diretor/_nav.html" with active="financeiro" %}
@@ -14,73 +14,336 @@
 {% block conteudo %}
 <div>
 
+    {# ── Cabeçalho ──────────────────────────────────────────────────────────── #}
     <div class="flex items-start justify-between mb-6 gap-4 flex-wrap">
         <div>
             <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Dashboard Financeiro</h2>
-            <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Visão geral de cobranças e inadimplência</p>
+            <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Receita, inadimplência e alertas do ano letivo</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
             {% if papel.tipo == 'DIRETOR' %}
-            <a href="{% url 'financeiro:lista_planos' %}"
+            <a href="{% url 'financeiro:lista_tabela' %}"
                class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300
                       border border-slate-200 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-                <i data-lucide="layers" class="w-3 h-3"></i>
-                Planos
+                <i data-lucide="table" class="w-3 h-3"></i>
+                Tabela de Valores
             </a>
             {% endif %}
-            <a href="{% url 'financeiro:gerar_turma' %}"
+            <a href="{% url 'financeiro:lista_cobrancas' %}"
                class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300
                       border border-slate-200 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-                <i data-lucide="users" class="w-3 h-3"></i>
-                Gerar p/ Turma
+                <i data-lucide="list" class="w-3 h-3"></i>
+                Cobranças
             </a>
             <a href="{% url 'financeiro:criar_cobranca' %}"
                class="flex items-center gap-2 px-4 py-2 rounded-xl shrink-0
                       bg-[#0d6efd] hover:bg-[#0b5ed7] text-white text-sm font-medium transition-colors">
                 <i data-lucide="plus" class="w-4 h-4"></i>
-                Nova Cobrança
+                Cobrança Avulsa
             </a>
         </div>
     </div>
 
-    <!-- Resumo -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    {# ── Bloco 1 — Receita do ano ────────────────────────────────────────────── #}
+    <p class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">Receita do Ano</p>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-5">
-            <p class="text-[10px] text-slate-400 uppercase tracking-wide mb-1">Total</p>
-            <p class="text-2xl font-bold text-slate-900 dark:text-white">{{ total }}</p>
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-[10px] text-slate-400 uppercase tracking-wide">Prevista</p>
+                <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
+                    <i data-lucide="trending-up" class="w-3.5 h-3.5 text-slate-500"></i>
+                </div>
+            </div>
+            <p class="text-xl font-bold text-slate-900 dark:text-white">R$ {{ receita_prevista|floatformat:2 }}</p>
+            <p class="text-[10px] text-slate-400 mt-1">Total emitido + previsto</p>
         </div>
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-5">
-            <p class="text-[10px] text-amber-400 uppercase tracking-wide mb-1">Pendentes</p>
-            <p class="text-2xl font-bold text-amber-500">{{ pendentes }}</p>
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-[10px] text-emerald-500 uppercase tracking-wide">Realizada</p>
+                <div class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-500"></i>
+                </div>
+            </div>
+            <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400">R$ {{ receita_realizada|floatformat:2 }}</p>
+            <p class="text-[10px] text-slate-400 mt-1">Cobranças pagas</p>
         </div>
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-5">
-            <p class="text-[10px] text-red-400 uppercase tracking-wide mb-1">Vencidos</p>
-            <p class="text-2xl font-bold text-red-500">{{ vencidos }}</p>
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-[10px] text-amber-500 uppercase tracking-wide">A Receber</p>
+                <div class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-500"></i>
+                </div>
+            </div>
+            <p class="text-xl font-bold text-amber-600 dark:text-amber-400">R$ {{ a_receber|floatformat:2 }}</p>
+            <p class="text-[10px] text-slate-400 mt-1">Pendentes</p>
         </div>
-        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-5">
-            <p class="text-[10px] text-emerald-400 uppercase tracking-wide mb-1">Pagos</p>
-            <p class="text-2xl font-bold text-emerald-500">{{ pagos }}</p>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700
+                    {% if em_atraso > 0 %}border-red-200 dark:border-red-800/50{% endif %}
+                    rounded-2xl shadow-sm p-5">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-[10px] text-red-500 uppercase tracking-wide">Em Atraso</p>
+                <div class="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-900/30 flex items-center justify-center">
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-red-500"></i>
+                </div>
+            </div>
+            <p class="text-xl font-bold text-red-600 dark:text-red-400">R$ {{ em_atraso|floatformat:2 }}</p>
+            <p class="text-[10px] text-slate-400 mt-1">Inclui multa e juros</p>
         </div>
     </div>
 
-    <!-- Cobranças recentes -->
+    {# ── Blocos 2 + 3 lado a lado ────────────────────────────────────────────── #}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+
+        {# Bloco 2 — Inadimplência #}
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <p class="text-sm font-semibold text-slate-800 dark:text-white">Inadimplência</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Situação atual das cobranças vencidas</p>
+                </div>
+                <a href="{% url 'financeiro:lista_cobrancas' %}?status=VENCIDO"
+                   class="text-xs font-medium text-[#0d6efd] hover:text-[#0b5ed7] transition-colors">
+                    Ver vencidas →
+                </a>
+            </div>
+
+            {# Taxa #}
+            <div class="flex items-end justify-between mb-3">
+                <div>
+                    <p class="text-3xl font-bold
+                               {% if taxa_inadimplencia > 10 %}text-red-600 dark:text-red-400
+                               {% elif taxa_inadimplencia > 5 %}text-amber-600 dark:text-amber-400
+                               {% else %}text-slate-900 dark:text-white{% endif %}">
+                        {{ taxa_inadimplencia }}%
+                    </p>
+                    <p class="text-xs text-slate-400 mt-0.5">Taxa de inadimplência</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">{{ inadimplencia_qtd }} cobrança{{ inadimplencia_qtd|pluralize }}</p>
+                    <p class="text-xs text-slate-400">vencida{{ inadimplencia_qtd|pluralize }}</p>
+                </div>
+            </div>
+
+            {# Barra de progresso da taxa #}
+            <div class="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-1.5 mb-4">
+                <div class="h-1.5 rounded-full transition-all
+                            {% if taxa_inadimplencia > 10 %}bg-red-500{% elif taxa_inadimplencia > 5 %}bg-amber-400{% else %}bg-emerald-500{% endif %}"
+                     style="width: {{ taxa_inadimplencia|floatformat:0 }}%"></div>
+            </div>
+
+            {# Detalhes por faixa de atraso #}
+            <div class="space-y-2.5 border-t border-slate-100 dark:border-slate-700 pt-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                        <span class="text-xs text-slate-600 dark:text-slate-300">1 mês em atraso</span>
+                    </div>
+                    <span class="text-xs font-medium text-slate-700 dark:text-slate-200">{{ alunos_1_mes }} aluno{{ alunos_1_mes|pluralize }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>
+                        <span class="text-xs text-slate-600 dark:text-slate-300">2+ meses em atraso</span>
+                    </div>
+                    <span class="text-xs font-medium {% if alunos_2_mais > 0 %}text-orange-600 dark:text-orange-400{% else %}text-slate-700 dark:text-slate-200{% endif %}">
+                        {{ alunos_2_mais }} aluno{{ alunos_2_mais|pluralize }}
+                    </span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
+                        <span class="text-xs text-slate-600 dark:text-slate-300">3+ meses — candidatos à renegociação</span>
+                    </div>
+                    <span class="text-xs font-medium {% if alunos_3_mais > 0 %}text-red-600 dark:text-red-400{% else %}text-slate-700 dark:text-slate-200{% endif %}">
+                        {{ alunos_3_mais }} aluno{{ alunos_3_mais|pluralize }}
+                    </span>
+                </div>
+                <div class="flex items-center justify-between border-t border-slate-100 dark:border-slate-700 pt-2.5 mt-1">
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Total multas + juros acumulados</span>
+                    <span class="text-xs font-semibold text-red-600 dark:text-red-400">R$ {{ total_multas_juros|floatformat:2 }}</span>
+                </div>
+            </div>
+        </div>
+
+        {# Bloco 3 — Fluxo esperado #}
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-5">
+            <div class="mb-4">
+                <p class="text-sm font-semibold text-slate-800 dark:text-white">Fluxo Esperado</p>
+                <p class="text-xs text-slate-400 mt-0.5">Cobranças previstas e pendentes nos próximos 3 meses</p>
+            </div>
+            {% if fluxo_futuro %}
+            <div class="space-y-4">
+                {% for item in fluxo_futuro %}
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-medium text-slate-700 dark:text-slate-300">{{ item.mes|date:"M/Y" }}</span>
+                        <div class="text-right">
+                            <span class="text-sm font-bold text-slate-900 dark:text-white">R$ {{ item.total|floatformat:2 }}</span>
+                            <span class="text-xs text-slate-400 ml-1">({{ item.qt }} cobrança{{ item.qt|pluralize }})</span>
+                        </div>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-2">
+                        <div class="h-2 rounded-full bg-blue-400 dark:bg-blue-500 transition-all"
+                             style="width: {{ item.pct }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="flex flex-col items-center justify-center py-8 text-center">
+                <i data-lucide="calendar" class="w-8 h-8 text-slate-200 dark:text-slate-600 mb-2"></i>
+                <p class="text-sm text-slate-400">Nenhuma cobrança prevista nos próximos meses.</p>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    {# ── Bloco 4 — Alertas ───────────────────────────────────────────────────── #}
+    <p class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">Alertas Operacionais</p>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+
+        <a href="{% url 'financeiro:lista_cobrancas' %}?status=PENDENTE"
+           class="group bg-white dark:bg-slate-800 border
+                  {% if vencem_7_dias > 0 %}border-amber-200 dark:border-amber-700/60{% else %}border-slate-200 dark:border-slate-700{% endif %}
+                  rounded-2xl shadow-sm p-4 hover:shadow-md transition-all">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Vencem em 7 dias</span>
+                <div class="w-7 h-7 rounded-lg {% if vencem_7_dias > 0 %}bg-amber-50 dark:bg-amber-900/30{% else %}bg-slate-100 dark:bg-slate-700{% endif %} flex items-center justify-center">
+                    <i data-lucide="bell" class="w-3.5 h-3.5 {% if vencem_7_dias > 0 %}text-amber-500{% else %}text-slate-400{% endif %}"></i>
+                </div>
+            </div>
+            <p class="text-2xl font-bold {% if vencem_7_dias > 0 %}text-amber-600 dark:text-amber-400{% else %}text-slate-900 dark:text-white{% endif %}">
+                {{ vencem_7_dias }}
+            </p>
+            <p class="text-[10px] text-slate-400 mt-1">cobrança{{ vencem_7_dias|pluralize }} pendente{{ vencem_7_dias|pluralize }}</p>
+        </a>
+
+        <a href="{% url 'financeiro:lista_cobrancas' %}?status=VENCIDO"
+           class="group bg-white dark:bg-slate-800 border
+                  {% if alunos_3_mais > 0 %}border-red-200 dark:border-red-700/60{% else %}border-slate-200 dark:border-slate-700{% endif %}
+                  rounded-2xl shadow-sm p-4 hover:shadow-md transition-all">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Para Renegociar</span>
+                <div class="w-7 h-7 rounded-lg {% if alunos_3_mais > 0 %}bg-red-50 dark:bg-red-900/30{% else %}bg-slate-100 dark:bg-slate-700{% endif %} flex items-center justify-center">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 {% if alunos_3_mais > 0 %}text-red-500{% else %}text-slate-400{% endif %}"></i>
+                </div>
+            </div>
+            <p class="text-2xl font-bold {% if alunos_3_mais > 0 %}text-red-600 dark:text-red-400{% else %}text-slate-900 dark:text-white{% endif %}">
+                {{ alunos_3_mais }}
+            </p>
+            <p class="text-[10px] text-slate-400 mt-1">aluno{{ alunos_3_mais|pluralize }} com 3+ meses</p>
+        </a>
+
+        <a href="{% url 'financeiro:renegociacao' %}"
+           class="group bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700
+                  rounded-2xl shadow-sm p-4 hover:shadow-md transition-all">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Renegociações</span>
+                <div class="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-500"></i>
+                </div>
+            </div>
+            <p class="text-2xl font-bold text-slate-900 dark:text-white">{{ renegociacoes_ativas }}</p>
+            <p class="text-[10px] text-slate-400 mt-1">renegociação{{ renegociacoes_ativas|pluralize }} registrada{{ renegociacoes_ativas|pluralize }}</p>
+        </a>
+
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-4">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Assinaturas</span>
+                <div class="w-7 h-7 rounded-lg bg-purple-50 dark:bg-purple-900/30 flex items-center justify-center">
+                    <i data-lucide="credit-card" class="w-3.5 h-3.5 text-purple-500"></i>
+                </div>
+            </div>
+            <p class="text-2xl font-bold text-slate-900 dark:text-white">{{ assinaturas_ativas }}</p>
+            <p class="text-[10px] text-slate-400 mt-1">assinatura{{ assinaturas_ativas|pluralize }} ativa{{ assinaturas_ativas|pluralize }}</p>
+        </div>
+
+    </div>
+
+    {# ── Bloco 5 — Receita por mês (ano corrente) ────────────────────────────── #}
+    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm mb-8">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-700">
+            <div>
+                <h3 class="text-sm font-semibold text-slate-800 dark:text-white">Receita Mensal — {{ ano_atual }}</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Previsto × Realizado × Inadimplente por mês</p>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+                <thead>
+                    <tr class="border-b border-slate-100 dark:border-slate-700">
+                        <th class="text-left px-5 py-3 font-medium text-slate-500 dark:text-slate-400">Mês</th>
+                        <th class="text-right px-4 py-3 font-medium text-slate-500 dark:text-slate-400">Previsto</th>
+                        <th class="text-right px-4 py-3 font-medium text-emerald-500">Realizado</th>
+                        <th class="text-right px-5 py-3 font-medium text-red-400">Inadimplente</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-50 dark:divide-slate-700/50">
+                    {% for row in tabela_mensal %}
+                    <tr class="{% if row.futuro %}opacity-50{% endif %} hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
+                        <td class="px-5 py-3 font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            {{ row.mes|date:"N" }}
+                            {% if row.futuro %}
+                            <span class="ml-1 text-[10px] text-slate-400">(previsto)</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-right px-4 py-3 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                            {% if row.previsto > 0 %}R$ {{ row.previsto|floatformat:2 }}{% else %}<span class="text-slate-300 dark:text-slate-600">—</span>{% endif %}
+                        </td>
+                        <td class="text-right px-4 py-3 whitespace-nowrap">
+                            {% if row.realizado > 0 %}
+                            <span class="font-medium text-emerald-600 dark:text-emerald-400">R$ {{ row.realizado|floatformat:2 }}</span>
+                            {% else %}
+                            <span class="text-slate-300 dark:text-slate-600">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-right px-5 py-3 whitespace-nowrap">
+                            {% if row.inadimplente > 0 %}
+                            <span class="font-medium text-red-500">R$ {{ row.inadimplente|floatformat:2 }}</span>
+                            {% else %}
+                            <span class="text-slate-300 dark:text-slate-600">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {# ── Últimas cobranças emitidas ───────────────────────────────────────────── #}
     <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm">
         <div class="flex items-center justify-between px-5 pt-5 pb-3 border-b border-slate-100 dark:border-slate-700">
-            <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Cobranças Recentes</h3>
+            <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Últimas Cobranças Emitidas</h3>
             <a href="{% url 'financeiro:lista_cobrancas' %}" class="text-xs text-[#0d6efd] hover:underline">Ver todas</a>
         </div>
         {% if recentes %}
         <div class="divide-y divide-slate-100 dark:divide-slate-700">
             {% for c in recentes %}
             <div class="flex items-center justify-between px-5 py-3.5">
-                <div class="min-w-0">
-                    <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{{ c.aluno.nome_completo }}</p>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{{ c.aluno.nome_completo }}</p>
+                        {% if c.tipo == 'MATRICULA' %}
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-600">Matrícula</span>
+                        {% elif c.tipo == 'MENSALIDADE' %}
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600">Mensalidade</span>
+                        {% else %}
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-700 text-slate-500">Avulso</span>
+                        {% endif %}
+                    </div>
                     <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                        {{ c.descricao }} · Venc. {{ c.vencimento|date:"d/m/Y" }}
+                        {{ c.descricao }}{% if c.competencia %} · {{ c.competencia|date:"m/Y" }}{% endif %} · Venc. {{ c.vencimento|date:"d/m/Y" }}
                     </p>
                 </div>
                 <div class="flex items-center gap-3 shrink-0 ml-4">
-                    <span class="text-sm font-semibold text-slate-700 dark:text-slate-200">R$ {{ c.valor }}</span>
+                    <div class="text-right">
+                        <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">R$ {{ c.valor_final|floatformat:2 }}</p>
+                        {% if c.valor_multa > 0 or c.valor_juros > 0 %}
+                        <p class="text-[10px] text-red-400">+multa/juros</p>
+                        {% endif %}
+                    </div>
                     {% if c.status == 'PENDENTE' %}
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-600">Pendente</span>
                     {% elif c.status == 'PAGO' %}
@@ -103,7 +366,7 @@
             <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center mb-3">
                 <i data-lucide="receipt" class="w-6 h-6 text-slate-300 dark:text-slate-500"></i>
             </div>
-            <p class="text-sm text-slate-400 dark:text-slate-500">Nenhuma cobrança registrada.</p>
+            <p class="text-sm text-slate-400 dark:text-slate-500">Nenhuma cobrança emitida ainda.</p>
         </div>
         {% endif %}
     </div>

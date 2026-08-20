@@ -122,6 +122,23 @@
             </div>
             {% endif %}
 
+            <div class="mt-3 flex gap-2">
+                <a href="{% url 'responsavel:portal_boletim_filho' fd.aluno.pk %}"
+                   class="flex-1 inline-flex items-center justify-center gap-1.5 text-xs font-medium
+                          text-violet-700 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/20
+                          hover:bg-violet-100 dark:hover:bg-violet-900/40 px-3 py-1.5 rounded-lg transition-colors">
+                    <i data-lucide="book-open-check" class="w-3 h-3"></i>
+                    Boletim
+                </a>
+                <a href="{% url 'responsavel:portal_frequencia_filho' fd.aluno.pk %}"
+                   class="flex-1 inline-flex items-center justify-center gap-1.5 text-xs font-medium
+                          text-violet-700 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/20
+                          hover:bg-violet-100 dark:hover:bg-violet-900/40 px-3 py-1.5 rounded-lg transition-colors">
+                    <i data-lucide="calendar-check" class="w-3 h-3"></i>
+                    Frequência
+                </a>
+            </div>
+
             {% else %}
             <p class="text-xs text-slate-400 italic">Sem matrícula ativa</p>
             {% endif %}

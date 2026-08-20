@@ -1,0 +1,102 @@
+{% extends base_template %}
+
+{% block titulo %}Reajuste de Mensalidade — {{ escola.nome }}{% endblock %}
+{% block page_title %}Financeiro{% endblock %}
+
+{% block sidebar_nav %}
+{% if papel.tipo == 'FUNCIONARIO' %}
+{% include "colaborador/_nav.html" with active="financeiro" %}
+{% else %}
+{% include "diretor/_nav.html" with active="financeiro" %}
+{% endif %}
+{% endblock %}
+
+{% block conteudo %}
+<div>
+
+    <div class="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 mb-6">
+        <a href="{% url 'financeiro:dashboard' %}" class="hover:text-[#0d6efd] transition-colors">Financeiro</a>
+        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+        <a href="{% url 'financeiro:lista_tabela' %}" class="hover:text-[#0d6efd] transition-colors">Tabela de Valores</a>
+        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+        <span class="text-slate-600 dark:text-slate-300">Reajuste</span>
+    </div>
+
+    <div class="mb-5">
+        <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Reajuste de Mensalidade</h2>
+        <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">
+            Atualiza o valor na tabela e retroaplica em todas as cobranças <strong class="text-slate-600 dark:text-slate-400">PREVISTAS</strong> a partir da competência informada.
+        </p>
+    </div>
+
+    <!-- Aviso -->
+    <div class="flex items-start gap-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 mb-6">
+        <i data-lucide="triangle-alert" class="w-4 h-4 text-amber-500 mt-0.5 shrink-0"></i>
+        <div>
+            <p class="text-sm font-medium text-amber-700 dark:text-amber-400">Atenção</p>
+            <p class="text-xs text-amber-600 dark:text-amber-500 mt-0.5 leading-relaxed">
+                Cobranças com status <strong>PENDENTE</strong>, <strong>PAGO</strong> ou <strong>VENCIDO</strong> não são alteradas.
+                Somente as cobranças ainda <strong>PREVISTAS</strong> a partir da data informada serão atualizadas.
+            </p>
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 px-6 pt-6 pb-2">
+
+                <!-- Série -->
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        {{ form.serie.label }}
+                    </label>
+                    {{ form.serie }}
+                    <p class="mt-1 text-xs text-slate-400">Deixe vazio para reajustar o valor padrão da escola.</p>
+                    {% if form.serie.errors %}<p class="mt-1 text-xs text-red-500">{{ form.serie.errors.0 }}</p>{% endif %}
+                </div>
+
+                <!-- Novo valor -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        {{ form.novo_valor_mensalidade.label }} <span class="text-red-400">*</span>
+                    </label>
+                    {{ form.novo_valor_mensalidade }}
+                    {% if form.novo_valor_mensalidade.errors %}<p class="mt-1 text-xs text-red-500">{{ form.novo_valor_mensalidade.errors.0 }}</p>{% endif %}
+                </div>
+
+                <!-- A partir de -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        {{ form.a_partir_de.label }} <span class="text-red-400">*</span>
+                    </label>
+                    {{ form.a_partir_de }}
+                    {% if form.a_partir_de.help_text %}
+                    <p class="mt-1 text-xs text-slate-400">{{ form.a_partir_de.help_text }}</p>
+                    {% endif %}
+                    {% if form.a_partir_de.errors %}<p class="mt-1 text-xs text-red-500">{{ form.a_partir_de.errors.0 }}</p>{% endif %}
+                </div>
+
+            </div>
+
+            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 dark:border-slate-700 mt-2">
+                <a href="{% url 'financeiro:lista_tabela' %}"
+                   class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200
+                          dark:bg-slate-700 dark:hover:bg-slate-600
+                          text-slate-600 dark:text-slate-300 text-sm font-medium transition-colors">
+                    Cancelar
+                </a>
+                <button type="submit"
+                        class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700
+                               text-white text-sm font-medium transition-colors">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    Aplicar Reajuste
+                </button>
+            </div>
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}

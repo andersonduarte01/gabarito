@@ -1,0 +1,218 @@
+{% extends "base/base_aluno.html" %}
+
+{% block titulo %}Resultado — {{ avaliacao.titulo }}{% endblock %}
+{% block page_title %}Resultado da Avaliação{% endblock %}
+
+{% block conteudo %}
+
+{# ── Breadcrumb ────────────────────────────────────────────────────────────── #}
+<a href="{% url 'aluno:portal_avaliacoes' %}"
+   class="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 mb-4 transition-colors">
+    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+    Minhas Avaliações
+</a>
+
+{# ── Card de resultado ─────────────────────────────────────────────────────── #}
+<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+
+        {# Ícone + Nota #}
+        <div class="shrink-0 w-16 h-16 rounded-2xl flex items-center justify-center
+            {% if nota_obj %}bg-emerald-50 dark:bg-emerald-900/30{% else %}bg-slate-100 dark:bg-slate-700{% endif %}">
+            {% if nota_obj %}
+            <i data-lucide="check-circle-2" class="w-8 h-8 text-emerald-500"></i>
+            {% else %}
+            <i data-lucide="clock" class="w-8 h-8 text-slate-400"></i>
+            {% endif %}
+        </div>
+
+        <div class="flex-1">
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ avaliacao.titulo }}</h2>
+            <div class="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                <span class="flex items-center gap-1">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                    {{ avaliacao.materia.nome|default:"—" }}
+                </span>
+                <span class="flex items-center gap-1">
+                    <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                    Valor: {{ avaliacao.nota_maxima }} pt
+                </span>
+            </div>
+        </div>
+
+        {# Nota obtida #}
+        <div class="text-right shrink-0">
+            {% if nota_obj and not nota_obj.ausente %}
+            <p class="text-3xl font-black
+                {% if nota_obj.nota >= avaliacao.nota_maxima|floatformat:0|add:"0" %}text-emerald-600
+                {% elif nota_obj.nota >= avaliacao.nota_maxima|floatformat:0|add:"0"|stringformat:"s" %}text-emerald-600
+                {% else %}text-slate-700 dark:text-slate-200{% endif %}">
+                {{ nota_obj.nota|floatformat:1 }}
+            </p>
+            <p class="text-xs text-slate-400">de {{ avaliacao.nota_maxima }} pontos</p>
+            {% elif nota_obj and nota_obj.ausente %}
+            <p class="text-sm font-semibold text-red-500">Ausente</p>
+            {% else %}
+            <p class="text-sm font-medium text-slate-400">Aguardando correção</p>
+            <p class="text-xs text-slate-400">Questões discursivas pendentes</p>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+{# ── Gabarito (se habilitado) ──────────────────────────────────────────────── #}
+{% if questoes_com_resposta %}
+<h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 mb-3 flex items-center gap-2">
+    <i data-lucide="list-checks" class="w-4 h-4 text-emerald-500"></i>
+    Gabarito
+</h3>
+<div class="space-y-4">
+    {% for item in questoes_com_resposta %}
+    {% with q=item.questao r=item.resposta %}
+
+    {% comment %}Determinar se acertou{% endcomment %}
+    {% if r and r.corrigida %}
+        {% if r.nota_questao and r.nota_questao > 0 %}
+            {% with acertou=True %}{% endwith %}
+        {% endif %}
+    {% endif %}
+
+    <div class="bg-white dark:bg-slate-800 rounded-2xl border
+        {% if r and r.corrigida %}
+            {% if r.nota_questao and r.nota_questao > 0 %}border-emerald-200 dark:border-emerald-700{% else %}border-red-200 dark:border-red-800{% endif %}
+        {% else %}border-slate-200 dark:border-slate-700{% endif %}
+        p-5">
+
+        {# Cabeçalho questão #}
+        <div class="flex items-start gap-3 mb-3">
+            <span class="shrink-0 w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center mt-0.5
+                {% if r and r.corrigida %}
+                    {% if r.nota_questao and r.nota_questao > 0 %}bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400
+                    {% else %}bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400{% endif %}
+                {% else %}bg-slate-100 dark:bg-slate-700 text-slate-500{% endif %}">
+                {{ forloop.counter }}
+            </span>
+            <div class="flex-1">
+                <p class="text-sm font-medium text-slate-800 dark:text-slate-100 leading-relaxed">{{ q.enunciado }}</p>
+                <div class="flex items-center gap-3 mt-1.5">
+                    <span class="text-xs text-slate-400">{{ q.pontuacao }} pt · {{ q.get_tipo_display }}</span>
+                    {% if r and r.corrigida %}
+                        {% if r.nota_questao and r.nota_questao > 0 %}
+                        <span class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                            <i data-lucide="check" class="w-3 h-3"></i> Correto ({{ r.nota_questao|floatformat:1 }} pt)
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1 text-xs font-medium text-red-600 dark:text-red-400">
+                            <i data-lucide="x" class="w-3 h-3"></i> Incorreto (0 pt)
+                        </span>
+                        {% endif %}
+                    {% elif r %}
+                    <span class="text-xs text-slate-400 italic">Aguardando correção</span>
+                    {% else %}
+                    <span class="text-xs text-slate-400 italic">Não respondida</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {# Opções (objetivas) #}
+        {% if q.tipo == 'MULTIPLA_ESCOLHA' or q.tipo == 'VERDADEIRO_FALSO' %}
+        <div class="space-y-1.5 ml-10">
+            {% for opcao in q.opcoes.all %}
+            <div class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
+                {% if opcao.correta %}bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 font-medium
+                {% elif r and r.opcao_escolhida_id == opcao.pk and not opcao.correta %}bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300
+                {% else %}text-slate-600 dark:text-slate-400{% endif %}">
+                {% if opcao.correta %}
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+                {% elif r and r.opcao_escolhida_id == opcao.pk %}
+                <i data-lucide="x-circle" class="w-3.5 h-3.5 text-red-500 shrink-0"></i>
+                {% else %}
+                <span class="w-3.5 h-3.5 shrink-0"></span>
+                {% endif %}
+                {{ opcao.texto }}
+                {% if r and r.opcao_escolhida_id == opcao.pk %}
+                <span class="ml-auto text-xs text-slate-400">(sua resposta)</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        {# Múltiplas respostas #}
+        {% elif q.tipo == 'MULTIPLAS_RESPOSTAS' %}
+        {% with escolhidas=r.resposta_json.opcoes|default:'' %}
+        <div class="space-y-1.5 ml-10">
+            {% for opcao in q.opcoes.all %}
+            {% with escolhida=opcao.pk|stringformat:"i" %}
+            <div class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
+                {% if opcao.correta %}bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 font-medium
+                {% else %}text-slate-600 dark:text-slate-400{% endif %}">
+                {% if opcao.correta %}
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+                {% else %}
+                <span class="w-3.5 h-3.5 shrink-0"></span>
+                {% endif %}
+                {{ opcao.texto }}
+            </div>
+            {% endwith %}
+            {% endfor %}
+        </div>
+        {% endwith %}
+
+        {# Resposta curta / discursiva #}
+        {% elif q.tipo == 'RESPOSTA_CURTA' or q.tipo == 'DISCURSIVA' %}
+        <div class="ml-10 space-y-2">
+            {% if r and r.resposta_texto %}
+            <div>
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Sua resposta:</p>
+                <p class="text-sm text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-700/50 rounded-lg px-3 py-2 leading-relaxed">
+                    {{ r.resposta_texto }}
+                </p>
+            </div>
+            {% endif %}
+            {% if q.tipo == 'RESPOSTA_CURTA' and q.gabarito_json %}
+            <div>
+                <p class="text-xs font-medium text-emerald-600 dark:text-emerald-400 mb-1">Resposta esperada:</p>
+                <p class="text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg px-3 py-2">
+                    {{ q.gabarito_json.texto }}
+                </p>
+            </div>
+            {% endif %}
+            {% if q.tipo == 'DISCURSIVA' and not r.corrigida %}
+            <p class="text-xs text-slate-400 italic">Aguardando correção do professor.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+    {% endwith %}
+    {% endfor %}
+</div>
+
+{% elif avaliacao.exibir_nota_ao_finalizar and nota_obj %}
+{# gabarito desativado mas nota exibida — só mostramos a nota card acima #}
+<div class="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-4 text-center">
+    <p class="text-sm text-slate-500 dark:text-slate-400">O gabarito desta avaliação não está disponível.</p>
+</div>
+
+{% else %}
+<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 text-center">
+    <i data-lucide="lock" class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2"></i>
+    <p class="text-sm text-slate-500 dark:text-slate-400">
+        Suas respostas foram registradas. O resultado será divulgado pelo professor.
+    </p>
+</div>
+{% endif %}
+
+{# ── Ação final ────────────────────────────────────────────────────────────── #}
+<div class="mt-6 flex justify-center">
+    <a href="{% url 'aluno:portal_avaliacoes' %}"
+       class="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300
+              bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-5 py-2.5 rounded-xl transition-colors">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        Voltar às avaliações
+    </a>
+</div>
+
+{% endblock %}

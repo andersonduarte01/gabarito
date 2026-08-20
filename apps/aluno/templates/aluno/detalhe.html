@@ -328,6 +328,17 @@
                     <td class="px-6 py-3 text-right">
                         {% if mat.ativo %}
                         <div class="flex items-center justify-end gap-1">
+                            {% if mat.pk in mats_sem_cobrancas %}
+                            <form method="post" action="{% url 'aluno:gerar_cobrancas' aluno.pk mat.pk %}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600
+                                               hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                                        title="Gerar cobranças">
+                                    <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </form>
+                            {% endif %}
                             <button type="button"
                                     data-modal-target="modal-troca-{{ mat.pk }}"
                                     data-modal-toggle="modal-troca-{{ mat.pk }}"

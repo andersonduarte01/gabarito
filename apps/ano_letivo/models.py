@@ -28,6 +28,12 @@ class AnoLetivo(models.Model):
         choices=StatusAnoLetivo.choices,
         default=StatusAnoLetivo.EM_PLANEJAMENTO,
     )
+    data_inicio_matriculas = models.DateField(
+        'Início das Matrículas', null=True, blank=True,
+    )
+    data_fim_matriculas    = models.DateField(
+        'Fim das Matrículas', null=True, blank=True,
+    )
     criado_por  = models.ForeignKey(
         'core.Usuario',
         null=True,

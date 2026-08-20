@@ -1,0 +1,111 @@
+{% extends base_template %}
+
+{% block titulo %}Registrar Pagamento — {{ escola.nome }}{% endblock %}
+{% block page_title %}Financeiro{% endblock %}
+
+{% block sidebar_nav %}
+{% if papel.tipo == 'FUNCIONARIO' %}
+{% include "colaborador/_nav.html" with active="financeiro" %}
+{% else %}
+{% include "diretor/_nav.html" with active="financeiro" %}
+{% endif %}
+{% endblock %}
+
+{% block conteudo %}
+<div>
+
+    <div class="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 mb-6">
+        <a href="{% url 'financeiro:dashboard' %}" class="hover:text-[#0d6efd] transition-colors">Financeiro</a>
+        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+        <a href="{% url 'financeiro:lista_cobrancas' %}" class="hover:text-[#0d6efd] transition-colors">Cobranças</a>
+        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+        <a href="{% url 'financeiro:detalhe_cobranca' cobranca.pk %}" class="hover:text-[#0d6efd] transition-colors">#{{ cobranca.pk }}</a>
+        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+        <span class="text-slate-600 dark:text-slate-300">Pagamento</span>
+    </div>
+
+    <!-- Resumo da cobrança -->
+    <div class="bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 mb-6">
+        <div class="flex items-start justify-between gap-4 flex-wrap">
+            <div>
+                <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ cobranca.aluno.nome_completo }}</p>
+                <p class="text-xs text-slate-400 mt-0.5">{{ cobranca.descricao }}</p>
+                {% if cobranca.competencia %}
+                <span class="inline-flex items-center gap-1 mt-2 px-2.5 py-1 rounded-full text-xs font-medium
+                             bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400">
+                    <i data-lucide="calendar" class="w-3 h-3"></i>
+                    Referência: {{ cobranca.competencia|date:"N/Y" }}
+                </span>
+                {% endif %}
+            </div>
+            <div class="text-right">
+                <p class="text-xl font-bold text-slate-900 dark:text-white">R$ {{ cobranca.valor_final|floatformat:2 }}</p>
+                {% if cobranca.total_pago > 0 %}
+                <p class="text-xs text-emerald-500">Já pago: R$ {{ cobranca.total_pago|floatformat:2 }}</p>
+                <p class="text-xs text-red-400 font-medium">Restante: R$ {{ cobranca.valor_final|floatformat:2 }}</p>
+                {% endif %}
+                <p class="text-xs text-slate-400">Venc. {{ cobranca.vencimento|date:"d/m/Y" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 px-6 pt-6 pb-2">
+
+                <!-- Valor pago -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        Valor Pago (R$) <span class="text-red-400">*</span>
+                    </label>
+                    <input type="number" name="valor_pago" step="0.01" min="0.01"
+                           value="{{ cobranca.valor_final|floatformat:2 }}" required
+                           class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800
+                                  border border-slate-200 dark:border-slate-700 rounded-lg
+                                  text-slate-900 dark:text-slate-100 focus:outline-none
+                                  focus:ring-2 focus:ring-[#0d6efd]/30 focus:border-[#0d6efd]">
+                    <p class="mt-1 text-xs text-slate-400">Para pagamento parcial, informe o valor recebido.</p>
+                </div>
+
+                <!-- Forma de pagamento -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        Forma de Pagamento <span class="text-red-400">*</span>
+                    </label>
+                    <select name="forma_pagamento" required
+                            class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800
+                                   border border-slate-200 dark:border-slate-700 rounded-lg
+                                   text-slate-900 dark:text-slate-100 focus:outline-none
+                                   focus:ring-2 focus:ring-[#0d6efd]/30 focus:border-[#0d6efd]">
+                        <option value="DINHEIRO">Dinheiro</option>
+                        <option value="PIX">Pix</option>
+                        <option value="CARTAO">Cartão</option>
+                        <option value="BOLETO">Boleto</option>
+                        <option value="TRANSFERENCIA">Transferência</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 dark:border-slate-700 mt-2">
+                <a href="{% url 'financeiro:detalhe_cobranca' cobranca.pk %}"
+                   class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200
+                          dark:bg-slate-700 dark:hover:bg-slate-600
+                          text-slate-600 dark:text-slate-300 text-sm font-medium transition-colors">
+                    Cancelar
+                </a>
+                <button type="submit"
+                        class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700
+                               text-white text-sm font-medium transition-colors">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    Confirmar Pagamento
+                </button>
+            </div>
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}

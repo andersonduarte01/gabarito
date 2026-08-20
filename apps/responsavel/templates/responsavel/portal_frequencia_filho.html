@@ -1,0 +1,128 @@
+{% extends "base/base_responsavel.html" %}
+
+{% block titulo %}Frequência — {{ aluno.nome_completo }}{% endblock %}
+{% block page_title %}Frequência do Filho{% endblock %}
+
+{% block conteudo %}
+
+<a href="{% url 'responsavel:portal_dashboard' %}"
+   class="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-violet-600 dark:text-slate-400 dark:hover:text-violet-400 mb-4 transition-colors">
+    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+    Dashboard
+</a>
+
+<div class="mb-6">
+    <h2 class="text-xl font-bold text-slate-900 dark:text-white">Frequência Escolar</h2>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+        {{ aluno.nome_completo }}
+        {% if ano_letivo %} — Ano Letivo {{ ano_letivo.ano }}{% endif %}
+    </p>
+</div>
+
+{% if not por_materia %}
+<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-12 text-center">
+    <div class="w-14 h-14 rounded-2xl bg-violet-50 dark:bg-violet-900/30 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="calendar-check" class="w-7 h-7 text-violet-500"></i>
+    </div>
+    <h3 class="text-base font-semibold text-slate-700 dark:text-slate-200 mb-1">Nenhum registro disponível</h3>
+    <p class="text-sm text-slate-400">Os registros de frequência aparecerão aqui após as primeiras aulas.</p>
+</div>
+
+{% else %}
+
+<div class="space-y-3 mb-6">
+    {% for item in por_materia %}
+    {% with freq=item.media_freq %}
+    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5">
+
+        <div class="flex items-center justify-between mb-3">
+            <div>
+                <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ item.materia.nome }}</p>
+                <div class="flex gap-3 mt-0.5">
+                    {% for r in item.periodos %}
+                    <span class="text-xs text-slate-400 dark:text-slate-500">
+                        {{ r.periodo_letivo.nome }}: {{ r.frequencia_percentual|floatformat:0 }}%
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="text-right shrink-0 ml-4">
+                {% if freq is not None %}
+                <p class="text-xl font-black
+                    {% if freq < 75 %}text-red-600 dark:text-red-400
+                    {% elif freq < 85 %}text-amber-600 dark:text-amber-500
+                    {% else %}text-emerald-600 dark:text-emerald-400{% endif %}">
+                    {{ freq|floatformat:1 }}%
+                </p>
+                <p class="text-xs text-slate-400">média geral</p>
+                {% else %}
+                <p class="text-lg font-bold text-slate-300 dark:text-slate-600">—</p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if freq is not None %}
+        <div class="h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all
+                {% if freq < 75 %}bg-red-500
+                {% elif freq < 85 %}bg-amber-500
+                {% else %}bg-emerald-500{% endif %}"
+                 style="width: {{ freq|floatformat:0 }}%">
+            </div>
+        </div>
+        {% if freq < 75 %}
+        <p class="text-xs text-red-500 dark:text-red-400 mt-1.5 flex items-center gap-1">
+            <i data-lucide="alert-triangle" class="w-3 h-3"></i>
+            Frequência abaixo do mínimo exigido (75%) — risco de reprovação por faltas
+        </p>
+        {% endif %}
+        {% endif %}
+
+    </div>
+    {% endwith %}
+    {% endfor %}
+</div>
+
+{% if faltas_recentes %}
+<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-700">
+        <div>
+            <h3 class="text-sm font-semibold text-slate-800 dark:text-white">Faltas não justificadas</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Registros mais recentes</p>
+        </div>
+        <div class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-900/30 flex items-center justify-center">
+            <i data-lucide="x-circle" class="w-4 h-4 text-red-500"></i>
+        </div>
+    </div>
+    <div class="divide-y divide-slate-50 dark:divide-slate-700/50">
+        {% for p in faltas_recentes %}
+        <div class="flex items-center gap-3 px-5 py-3">
+            <div class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-900/20 flex items-center justify-center shrink-0">
+                <i data-lucide="x" class="w-3.5 h-3.5 text-red-500"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
+                    {{ p.registro.materia.nome|default:"Aula geral" }}
+                </p>
+                <p class="text-xs text-slate-400 mt-0.5">
+                    {{ p.registro.data|date:"d/m/Y" }}
+                    {% if p.registro.periodo_letivo %}· {{ p.registro.periodo_letivo.nome }}{% endif %}
+                </p>
+            </div>
+            <span class="shrink-0 text-xs font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-2 py-0.5 rounded-full">
+                Falta
+            </span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="mt-4 flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
+    <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i>
+    <span>A frequência mínima exigida é de <strong>75%</strong>. Alunos abaixo desse limite podem ser reprovados por falta.</span>
+</div>
+
+{% endif %}
+
+{% endblock %}

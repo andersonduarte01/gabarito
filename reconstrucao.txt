@@ -19,7 +19,7 @@ DECISÕES DE REFINAMENTO
 
 [ R01 ] MATRICULATURMA — CRIAÇÃO AUTOMÁTICA
 --------------------------------------------
-  Status:      [ VALIDADO — aguardando implementação ]
+  Status:      [ IMPLEMENTADO — 2026-08-10 ]
   Módulo:      Alunos (M15)
 
   PROBLEMA ATUAL:
@@ -116,7 +116,14 @@ DECISÕES DE REFINAMENTO
 
 [ R03 ] DIRETOR — PAPEL DE GESTOR, NÃO OPERADOR
 ------------------------------------------------
-  Status:      [ IMPLEMENTADO — 2026-07-13 ]
+  Status:      [ PARCIALMENTE IMPLEMENTADO ]
+    ✅ Redistribuição de permissões (quem faz o quê) — implementado 2026-07-13
+    ✅ Dashboard híbrido — alertas críticos implementados (D4 parcial) — 2026-08-10
+    ⏳ Alertas D4 pendentes de verificação/implementação:
+       · Alunos em risco (recuperação/reprovação) — código presente, não validado em prod
+       · Avaliações sem nota lançada — código presente, não validado em prod
+       · Atividade recente (LogAuditoria) — código presente, não validado em prod
+    ✅ Reorganização da sidebar do diretor em grupos (D5) — já implementado
   Módulos:     Diretor (M07), Colaborador (M08), Professor (M09)
 
   PROBLEMA ATUAL:
@@ -141,7 +148,8 @@ DECISÕES DE REFINAMENTO
   · Estrutura acadêmica — séries e turmas (decisão estratégica)
   · Conselho de classe — aprovar situação final dos alunos (APROVADO_CONSELHO)
   · Desativar/reativar usuários (professor, colaborador, diretor adjunto)
-  · Cancelar cobranças e definir PlanoFinanceiro
+  · Cancelar cobranças e aprovar renegociações
+  · Configurar TabelaMensalidade (valores por série) e reajustes
   · Relatório de desempenho por professor (dado sensível — exclusivo)
   · Auditoria — fiscalizar log de ações da escola
   · Configurações financeiras (multa, juros, tolerância, gateway padrão)
@@ -149,7 +157,7 @@ DECISÕES DE REFINAMENTO
   [D2] O QUE É DELEGADO AO COLABORADOR
   · Cadastro de alunos e responsáveis
   · Matrícula e enturmação de alunos
-  · Geração de cobranças e registro de pagamento manual
+  · Registro de pagamento manual e reemissão de cobranças
   · Comunicados gerais e eventos de agenda
   · Justificativa de faltas e cancelamento de aula
   · Edição de dados cadastrais de alunos e responsáveis
@@ -160,18 +168,18 @@ DECISÕES DE REFINAMENTO
   · Lançar notas
   · Comunicados para suas turmas
 
-  [D4] DASHBOARD DO DIRETOR — HÍBRIDO (futura implementação)
+  [D4] DASHBOARD DO DIRETOR — HÍBRIDO ⏳ (futura implementação)
   · Bloco superior: contadores de sistema (atual — mantido)
       Total de alunos, turmas, professores, colaboradores, ano letivo ativo
-  · Bloco inferior: alertas de gestão (a implementar)
+  · Bloco inferior: alertas de gestão (a implementar — detalhado em F01 D6)
+      — Inadimplência: total VENCIDO + alunos com 2+ mensalidades atrasadas
       — Alunos em risco: frequência abaixo do mínimo ou em recuperação/reprovação
-      — Inadimplência: cobranças vencidas (valor total + quantidade)
       — Pendências acadêmicas: avaliações publicadas sem nota lançada
       — Frequência descoberta: turmas sem registro nos últimos X dias
       — Atividade recente: resumo do LogAuditoria (últimas ações na escola)
       — Status da assinatura: banner quando GRACE ou aviso de vencimento próximo
 
-  [D5] NAVEGAÇÃO DO DIRETOR — REORGANIZAÇÃO (futura implementação)
+  [D5] NAVEGAÇÃO DO DIRETOR — REORGANIZAÇÃO ⏳ (futura implementação)
   · Sidebar atual lista 16 itens sem hierarquia — tudo no mesmo nível.
   · Proposta: agrupar por natureza com separadores visuais:
       GESTÃO:      Dashboard, Auditoria, Relatórios
@@ -185,7 +193,15 @@ DECISÕES DE REFINAMENTO
 
 [ R04 ] COLABORADOR — PERMISSÕES POR FUNÇÃO
 --------------------------------------------
-  Status:      [ IMPLEMENTADO — 2026-07-06 ]
+  Status:      [ PARCIALMENTE IMPLEMENTADO ]
+    ✅ PermissaoFuncao model + migration — implementado 2026-07-06
+    ✅ Helper colaborador_tem_acesso() / permissao_service — implementado
+    ✅ _LeituraMixin/_EscritaMixin atualizados nos módulos afetados — implementado
+    ✅ UI de checkboxes no form de FuncaoEscolar — implementado
+    ✅ Dashboard do colaborador com banner quando sem função — implementado
+    ⏳ Sidebar do colaborador dinâmica (D6) — NÃO IMPLEMENTADO
+       colaborador/_nav.html ainda é estática — exibe todos os módulos para
+       qualquer FUNCIONARIO, ignorando PermissaoFuncao inteiramente.
   Módulos:     Colaborador (M08), todos os módulos com _LeituraMixin/_EscritaMixin
 
   PROBLEMA ATUAL:
@@ -198,7 +214,7 @@ DECISÕES DE REFINAMENTO
 
   DECISÕES VALIDADAS:
 
-  [D1] NOVO MODELO — PermissaoFuncao
+  [D1] NOVO MODELO — PermissaoFuncao ✅
   · Granularidade: nível de módulo — ter acesso ao módulo ou não ter.
     Sem distinção de ação (visualizar vs editar) dentro do módulo.
   · Modelo:
@@ -207,7 +223,7 @@ DECISÕES DE REFINAMENTO
         Ter o registro = ter acesso ao módulo inteiro.
         Não ter o registro = bloqueio total do módulo.
 
-  [D2] MÓDULOS CONFIGURÁVEIS POR FUNÇÃO
+  [D2] MÓDULOS CONFIGURÁVEIS POR FUNÇÃO ✅
   · Lista de módulos que o diretor pode marcar/desmarcar por função:
       ALUNOS_RESPONSAVEIS  → Alunos e Responsáveis
       TURMAS               → Turmas (leitura — estrutura acadêmica)
@@ -225,25 +241,26 @@ DECISÕES DE REFINAMENTO
                            avaliações, comunicados, relatórios
       Auxiliar Adm.:       alunos, turmas, comunicados, agenda
 
-  [D3] COLABORADOR SEM FUNÇÃO — ACESSO ZERO
+  [D3] COLABORADOR SEM FUNÇÃO — ACESSO ZERO ✅
   · Colaborador sem FuncaoEscolar atribuída acessa apenas:
       — Dashboard (com banner de aviso: "Nenhuma função atribuída")
       — Meu Perfil
   · Tudo mais bloqueado até o diretor atribuir uma função.
 
-  [D4] REGRAS QUE NÃO MUDAM
+  [D4] REGRAS QUE NÃO MUDAM ✅
   · Ações exclusivas do diretor permanecem exclusivas independentemente
     da função do colaborador:
-      — Cancelar cobrança / criar PlanoFinanceiro
+      — Cancelar cobrança e aprovar renegociações
+      — Configurar TabelaMensalidade e reajustes de mensalidade
       — Desativar/reativar usuários
       — Encerrar ano letivo / gerenciar séries e turmas
       — Conselho de classe
       — Relatório de desempenho por professor
-      — Configurações da escola e parâmetros acadêmicos
+      — Configurações da escola e parâmetros acadêmicos/financeiros
   · PermissaoFuncao define o teto de acesso do colaborador — nunca
     ultrapassa o que o papel FUNCIONARIO pode fazer no sistema.
 
-  [D5] HELPER CENTRAL DE PERMISSÃO
+  [D5] HELPER CENTRAL DE PERMISSÃO ✅
   · Uma função central usada por todos os módulos:
       colaborador_tem_acesso(papel, modulo) → bool
         Se papel.tipo == 'DIRETOR': retorna True sempre
@@ -256,128 +273,503 @@ DECISÕES DE REFINAMENTO
   · Substitui as verificações hardcoded em _LeituraMixin/_EscritaMixin
     de todos os módulos.
 
-  [D6] SIDEBAR DO COLABORADOR — DINÂMICA
-  · Renderiza apenas os módulos que a função do colaborador tem acesso.
-  · Itens sem permissão simplesmente não aparecem na nav.
-  · Sem mensagem de "acesso negado" na sidebar — só aparece o que é permitido.
+  [D6] SIDEBAR DO COLABORADOR — DINÂMICA ⏳ (PRÓXIMO PASSO)
+  · colaborador/_nav.html ainda é estática — exibe os 13 itens para todos.
+  · Solução: envolver cada item com {% if 'chave' in modulos_permitidos %}
+  · modulos_permitidos já é injetado pelo context processor para FUNCIONARIO.
+  · Dashboard e Meu Perfil ficam sempre visíveis (sem guard).
+  · Mapeamento chave → item de nav:
+      escola, series, turmas, materias
+      professores, colaboradores
+      alunos, responsaveis
+      avaliacoes, boletim, frequencia
+      financeiro, comunicados, agenda, relatorios
 
-  [D7] UI PARA O DIRETOR — CONFIGURAR PERMISSÕES DA FUNÇÃO
+  [D7] UI PARA O DIRETOR — CONFIGURAR PERMISSÕES DA FUNÇÃO ✅
   · Ao criar ou editar uma FuncaoEscolar, o diretor vê um bloco de
     checkboxes com os módulos disponíveis.
   · Marcar = concede acesso. Desmarcar = remove acesso.
   · Alteração reflete imediatamente para todos os colaboradores com
     aquela função (sem necessidade de re-login).
 
-  ORDEM DE IMPLEMENTAÇÃO:
-  1. Novo model PermissaoFuncao + ModuloColaborador (TextChoices) + migration
-  2. Helper colaborador_tem_acesso() em core ou em colaborador/services/
-  3. Atualizar _LeituraMixin/_EscritaMixin de todos os módulos afetados
-  4. Sidebar do colaborador dinâmica (template com verificação por módulo)
-  5. UI de checkboxes no form de FuncaoEscolar (criar/editar função)
-  6. Dashboard do colaborador com banner quando sem função atribuída
+  PRÓXIMO PASSO: implementar D6 (sidebar dinâmica) — infraestrutura pronta.
+
+
+[ F01 ] FINANCEIRO — REDESENHO COMPLETO
+----------------------------------------
+  Status:      [ IMPLEMENTADO — 2026-08-14 ]
+  Módulos:     Financeiro (M19), Configurações, Alunos (M15), Ano Letivo (M11)
+
+  PROBLEMA ATUAL:
+  · PlanoFinanceiro é um template decorativo — não automatiza nada.
+  · Cobranças são geradas manualmente, sem recorrência.
+  · Nenhum conceito de competência — impossível saber a qual mês cada
+    cobrança se refere.
+  · Multa e juros existem na configuração mas não são calculados.
+  · Não há pagamento parcial, renegociação nem reemissão.
+  · CobrancaAluno não tem tipo — matrícula e mensalidade são indistintos.
+  · Painel financeiro exibe apenas 4 KPIs e 10 cobranças recentes.
+
+  ── MODELOS ──────────────────────────────────────────────────────────────
+
+  [D1] REMOVER — PlanoFinanceiro
+  · Model e todas as suas referências removidos.
+  · FK plano_financeiro em CobrancaAluno removida.
+  · Substituído por TabelaMensalidade (ver D2).
+
+  [D2] NOVO MODEL — TabelaMensalidade
+  · Armazena os valores praticados pela escola, por série.
+  · serie = null → registro padrão da escola (usado quando não há entrada
+    específica para a série do aluno).
+  · Lógica de resolução: busca registro com serie=aluno.serie →
+    se não encontrar, usa registro com serie=None (padrão da escola).
+
+      TabelaMensalidade(
+        escola            FK UnidadeEscolar
+        serie             FK Serie, null=True, blank=True
+        valor_matricula   DecimalField
+        valor_mensalidade DecimalField
+        ativo             BooleanField default=True
+      )
+      unique_together: ('escola', 'serie')
+
+  · Configurável apenas pelo Diretor.
+  · Reajuste via reajustar_mensalidade() — ver D9.
+
+  [D3] ATUALIZAR — ConfiguracaoFinanceira
+  · Adicionar: dia_vencimento (PositiveSmallIntegerField, 1–28)
+    → dia do mês em que as mensalidades vencem (ex: 5, 10, 15).
+  · Mantém: multa_percentual, juros_percentual_mes, dias_tolerancia,
+    gateway_padrao.
+
+  [D4] ATUALIZAR — AnoLetivo
+  · Adicionar:
+      data_inicio_matriculas  DateField null=True
+      data_fim_matriculas     DateField null=True
+  · Define a janela oficial de matrículas do ano letivo.
+  · Usado para determinar se um aluno é "dentro do período" (gera todos
+    os meses) ou "fora do período" (gera só os meses restantes).
+
+  [D5] REESTRUTURAR — CobrancaAluno
+
+    NOVOS CAMPOS:
+      tipo          CharField  MATRICULA / MENSALIDADE / AVULSO
+      competencia   DateField  null=True  (primeiro dia do mês de referência,
+                               ex: 2026-03-01 = março/2026; None para matrícula)
+      valor_bruto   DecimalField  (valor cheio sem desconto)
+      valor_liquido DecimalField  (valor_bruto − desconto; desconto=0 por ora)
+      valor_multa   DecimalField  default=0  (calculado ao virar VENCIDO)
+      valor_juros   DecimalField  default=0  (recalculado mensalmente)
+      valor_final   DecimalField  (valor_liquido + valor_multa + valor_juros)
+      reemissao_de  FK('self', null=True)  (aponta para cobrança original)
+      recorrente    BooleanField  default=False  (gerenciada por gateway)
+      assinatura_id CharField  null=True  (ID da subscription no Mercado Pago)
+
+    STATUS ATUALIZADO:
+      PREVISTA   → gerada mas ainda não emitida (cron ativa em D-N dias)
+      PENDENTE   → emitida, aguardando pagamento
+      VENCIDO    → passou do vencimento + tolerância; multa aplicada
+      PAGO       → quitada (total ou parcial via RegistroPagamento)
+      CANCELADO  → cancelada pelo diretor ou por reemissão/renegociação
+
+    CAMPOS REMOVIDOS:
+      plano_financeiro FK  (removido junto com PlanoFinanceiro)
+
+  [D6] NOVO MODEL — RegistroPagamento
+  · Permite pagamento parcial: uma cobrança pode ter N registros de
+    pagamento. Cobrança muda para PAGO quando sum(valor_pago) ≥ valor_final.
+
+      RegistroPagamento(
+        cobranca        FK CobrancaAluno
+        valor_pago      DecimalField
+        pago_em         DateTimeField
+        forma_pagamento CharField
+          DINHEIRO / PIX / CARTAO / BOLETO / TRANSFERENCIA / GATEWAY
+        registrado_por  FK Usuario
+      )
+
+  [D7] NOVO MODEL — Renegociacao
+  · Exclusivo do Diretor.
+  · Registra o histórico completo: cobranças originais canceladas,
+    valor negociado, motivo e novas cobranças geradas.
+
+      Renegociacao(
+        escola              FK UnidadeEscolar
+        responsavel         FK PerfilResponsavel
+        cobranças_originais M2M CobrancaAluno (related: renegociacoes_origem)
+        valor_original      DecimalField  (calculado — soma das originais)
+        valor_negociado     DecimalField
+        desconto_concedido  DecimalField  (calculado)
+        motivo              TextField
+        aprovado_por        FK Usuario (PapelVinculo DIRETOR)
+        criado_em           DateTimeField auto_now_add
+        cobranças_geradas   M2M CobrancaAluno (related: renegociacoes_destino)
+      )
+
+  [D8] NOVO MODEL — AssinaturaRecorrente
+  · Representa uma subscription ativa no gateway (Mercado Pago).
+  · Quando webhook confirma cobrança → marca CobrancaAluno do mês como PAGO.
+  · Implementação do fluxo completo junto com P04 (Mercado Pago real).
+
+      AssinaturaRecorrente(
+        responsavel         FK PerfilResponsavel
+        aluno               FK Aluno
+        gateway_subscription_id  CharField unique
+        valor               DecimalField
+        dia_cobranca        PositiveSmallIntegerField
+        status              CharField  ATIVA / PAUSADA / CANCELADA
+        inicio              DateField
+        fim                 DateField null=True
+        criado_em           DateTimeField auto_now_add
+      )
+
+  ── LÓGICA DE NEGÓCIO ────────────────────────────────────────────────────
+
+  [D9] FLUXO DE MATRÍCULA — GERAÇÃO AUTOMÁTICA DE COBRANÇAS
+  · Ao matricular um aluno (aluno_service.matricular ou criar com turma):
+      1. Busca TabelaMensalidade da série do aluno (ou padrão da escola).
+      2. Verifica se hoje está dentro do período de matrículas do AnoLetivo.
+
+      CASO 1 — Dentro do período de matrículas:
+        → Cria MATRICULA  tipo=MATRICULA, status=PENDENTE,
+                          vencimento=hoje+N dias (configurável), competencia=None
+        → Cria MENSALIDADE para cada mês do ano letivo, status=PREVISTA,
+                          competencia=primeiro dia do mês,
+                          vencimento=dia_vencimento do mês
+
+      CASO 2 — Fora do período de matrículas (aluno tardio):
+        → Cria MATRICULA  tipo=MATRICULA, status=PENDENTE,
+                          vencimento=hoje+N dias, competencia=None
+        → Cria MENSALIDADE apenas para o mês atual e os subsequentes
+          até o último mês do AnoLetivo, status=PREVISTA
+
+      · Toda geração é uma única transação atômica.
+      · Se aluno não tem responsável financeiro → aviso explícito,
+        cobrança gerada sem responsavel_financeiro (não silencia).
+
+  [D10] ATRASO — MULTA E JUROS
+  · Multa: cobrada UMA VEZ ao transicionar PENDENTE → VENCIDO.
+      valor_multa = valor_liquido × (multa_percentual / 100)
+  · Juros: mensal, recalculado pelo cron no início de cada mês de atraso.
+      meses_atraso = floor((hoje − data_vencimento).days / 30)
+      valor_juros  = valor_liquido × (juros_percentual_mes / 100) × meses_atraso
+  · valor_final = valor_liquido + valor_multa + valor_juros
+  · Cobranças já PAGO ou CANCELADO não são afetadas.
+
+  [D11] REAJUSTE DE MENSALIDADE
+  · reajustar_mensalidade(escola, serie, novo_valor, a_partir_de_competencia)
+      → Atualiza TabelaMensalidade.valor_mensalidade
+      → Atualiza valor_bruto e valor_final de todas as CobrancaAluno com
+        status=PREVISTA e competencia >= a_partir_de_competencia
+        (cobranças já PENDENTE/PAGO/VENCIDO não são alteradas)
+      → Registra em LogAuditoria: "Reajuste de R$X → R$Y a partir de MM/AAAA"
+  · Exclusivo do Diretor.
+
+  [D12] REEMISSÃO DE COBRANÇA
+  · reemitir_cobranca(cobranca, dados_novos, usuario)
+      → Cobrança original → status=CANCELADO (motivo: REEMITIDA)
+      → Nova CobrancaAluno criada com reemissao_de=original
+      → Se cobrança original tinha gateway_id → nova cobrança inicia
+        novo processo no gateway
+  · Disponível para DIRETOR e COLABORADOR com permissão FINANCEIRO.
+  · Casos de uso: boleto vencido, valor incorreto, troca de gateway.
+
+  [D13] RENEGOCIAÇÃO
+  · renegociar(cobranças_originais, valor_negociado, parcelas,
+               vencimentos, motivo, aprovado_por)
+      → Cobranças originais → CANCELADO (motivo: RENEGOCIADA)
+      → Cria N novas CobrancaAluno tipo=AVULSO com os novos vencimentos
+      → Cria registro Renegociacao linkando originais e novas cobranças
+      → Registra em LogAuditoria
+  · Exclusivo do Diretor.
+
+  ── CRON JOBS ────────────────────────────────────────────────────────────
+
+  [D14] CRON — processar_vencimentos (diário)
+  · Para cada CobrancaAluno PENDENTE:
+      Se vencimento + dias_tolerancia < hoje:
+        → aplica multa (D10)
+        → status = VENCIDO
+        → notifica responsável financeiro
+        → notifica secretaria (colaborador/diretor)
+  · Para cada CobrancaAluno VENCIDO:
+      → recalcula valor_juros (D10)
+      → recalcula valor_final
+
+  [D15] CRON — ativar_cobrancas (diário)
+  · Para cada CobrancaAluno PREVISTA:
+      Se vencimento − dias_antecedencia <= hoje:
+        → status = PENDENTE
+        → (futuro) dispara emissão no gateway se assinatura_id
+  · dias_antecedencia: configurável por escola (padrão: 5 dias).
+
+  ── PAINEL FINANCEIRO ────────────────────────────────────────────────────
+
+  [D16] PAINEL — 5 BLOCOS
+
+  BLOCO 1 — Receita do ano
+    Prevista    = sum(PREVISTA + PENDENTE + PAGO)  [valor_final]
+    Realizada   = sum(PAGO)                         [via RegistroPagamento]
+    A receber   = sum(PENDENTE)                     [valor_final]
+    Em atraso   = sum(VENCIDO) + total multas/juros acumulados
+
+  BLOCO 2 — Inadimplência
+    Taxa                         = VENCIDO / (PENDENTE + VENCIDO + PAGO) %
+    Alunos com 1 mês em atraso   = contagem
+    Alunos com 2+ meses atraso   = contagem  ← destaque vermelho
+    Total multas + juros acum.   = valor
+
+  BLOCO 3 — Fluxo esperado (próximos 3 meses)
+    Mês+1: R$ X  (N cobranças PREVISTA)
+    Mês+2: R$ X  (N cobranças PREVISTA)
+    Mês+3: R$ X  (N cobranças PREVISTA)
+
+  BLOCO 4 — Alertas
+    ⚠  N cobranças vencem nos próximos 7 dias
+    🔴  N alunos com 3+ meses em atraso (candidatos a renegociação)
+    📋  N renegociações ativas em andamento
+    💳  N assinaturas recorrentes ativas
+
+  BLOCO 5 — Receita por mês (ano corrente)
+    Tabela: jan → dez × Previsto / Realizado / Inadimplente
+
+  ── PERMISSÕES ───────────────────────────────────────────────────────────
+
+  [D17] MATRIZ DE PERMISSÕES
+
+    Ação                        DIRETOR   COLABORADOR (FINANCEIRO)
+    --------------------------  -------   ------------------------
+    Ver painel / cobranças      ✅        ✅
+    Registrar pagamento manual  ✅        ✅
+    Reemitir cobrança           ✅        ✅
+    Cancelar cobrança           ✅        ✗
+    Renegociar                  ✅        ✗
+    Configurar TabelaMensalidade✅        ✗
+    Reajustar mensalidade       ✅        ✗
+    Gerenciar AssinaturaRecorr. ✅        ✗
+
+  ── ORDEM DE IMPLEMENTAÇÃO ───────────────────────────────────────────────
+
+  PASSO 1 — Modelos e migrations
+    a. Criar TabelaMensalidade
+    b. Adicionar dia_vencimento em ConfiguracaoFinanceira
+    c. Adicionar data_inicio_matriculas / data_fim_matriculas em AnoLetivo
+    d. Remover FK plano_financeiro de CobrancaAluno + remover PlanoFinanceiro
+    e. Reestruturar CobrancaAluno (novos campos, novo status PREVISTA)
+    f. Criar RegistroPagamento
+    g. Criar Renegociacao
+    h. Criar AssinaturaRecorrente (campos base — sem lógica de gateway)
+
+  PASSO 2 — financeiro_service redesenhado
+    · gerar_ao_matricular(), ativar_previstas(), processar_vencimentos()
+    · registrar_pagamento(), reemitir(), renegociar(), reajustar_mensalidade()
+
+  PASSO 3 — Cron jobs
+    · processar_vencimentos: multa + juros + PENDENTE→VENCIDO ✅ 2026-08-10
+    · ativar_cobrancas: PREVISTA→PENDENTE ✅ 2026-08-14
+
+  PASSO 4 — Views, forms e templates
+    · TabelaMensalidade CRUD (exclusivo Diretor) ✅ 2026-08-10
+    · CobrancaAluno lista/detalhe/reemissão ✅ 2026-08-10
+    · RegistroPagamento inline no detalhe da cobrança ✅ 2026-08-10
+    · Renegociação — form dedicado (exclusivo Diretor) ✅ 2026-08-10
+
+  PASSO 5 — Painel financeiro (5 blocos) ✅ 2026-08-14
+    · Bloco 1: 4 KPIs (receita prevista/realizada/a receber/em atraso)
+    · Bloco 2: inadimplência (taxa %, alunos 1/2+/3+ meses, total multas+juros)
+    · Bloco 3: fluxo esperado próximos 3 meses com barra proporcional
+    · Bloco 4: alertas (vencem 7 dias, para renegociar, renegociações, assinaturas)
+    · Bloco 5: tabela mensal jan→dez (previsto/realizado/inadimplente)
+
+  PASSO 6 — AssinaturaRecorrente + Mercado Pago real (P04) ⏳ adiado
+
+
+================================================================================
+PORTAIS IMPLEMENTADOS (após 2026-07-06)
+================================================================================
+
+
+[ P01 ] PROFESSOR — PAPEL E ESCOPO
+------------------------------------
+  Status:      [ IMPLEMENTADO — 2026-07-14 ]
+  Módulos:     Professor (M09), Avaliações (M16), Frequência (M18)
+
+  · Professor acessa apenas as turmas às quais está vinculado via
+    ProfessorTurma — _turma_ids_professor() retorna os IDs.
+  · Cria e edita avaliações das suas turmas.
+  · Lança notas e frequência das suas turmas.
+  · Não vê dados de outros professores.
+  · Portal do professor com dashboard próprio.
+
+
+[ P02 ] PORTAL DO ALUNO
+------------------------
+  Status:      [ IMPLEMENTADO — 2026-07-01 ]
+  Módulo:      Portal Aluno (emerald theme)
+
+  · Templates, views e URLs implementados.
+  · Dashboard do aluno com informações da turma/período letivo.
+  · Avaliação online (fluxo de submissão de respostas) — adiado para P05.
+
+
+[ P03 ] PORTAL DO RESPONSÁVEL
+-------------------------------
+  Status:      [ IMPLEMENTADO — 2026-07-01 ]
+  Módulo:      Portal Responsável (violet theme)
+
+  · Templates, views e URLs implementados.
+  · Dashboard do responsável com dados dos filhos vinculados.
+  · Acesso a boletim, financeiro e comunicados — escopo a refinar (ver P03-R).
+
+
+================================================================================
+PONTOS PENDENTES
+================================================================================
+[ Itens a implementar — por ordem de prioridade ]
+
+
+[ P04 ] FINANCEIRO — MERCADO PAGO REAL + ASSINATURA RECORRENTE
+  · Implementar após F01 (modelo base deve estar pronto).
+  · MercadoPagoService: criar_cobranca, consultar_status, cancelar_cobranca.
+  · Fluxo de pagamento online: boleto, Pix, cartão.
+  · Webhook para atualização automática de status.
+  · AssinaturaRecorrente: subscription via Mercado Pago Suscripciones API.
+  · Fluxo do responsável assinando e pagando pelo portal.
+
+
+[ P05 ] AVALIAÇÃO ONLINE (FLUXO DO ALUNO)  ← IMPLEMENTADO 2026-08-10
+  · avaliacao_service: submeter_respostas(), _tentar_calcular_nota(), ja_respondeu()
+  · 3 views no portal aluno: ListarAvaliacoesAlunoView, ResponderAvaliacaoView, ResultadoAvaliacaoView
+  · URLs: portal/avaliacoes/, portal/avaliacoes/<pk>/responder/, portal/avaliacoes/<pk>/resultado/
+  · Templates: portal_avaliacoes.html, portal_avaliacao_responder.html, portal_avaliacao_resultado.html
+  · Sidebar aluno: link "Avaliações" adicionado ao _nav.html
+  · Tipos suportados: MULTIPLA_ESCOLHA, VERDADEIRO_FALSO, MULTIPLAS_RESPOSTAS, RESPOSTA_CURTA, DISCURSIVA
+  · Autocorreção: objetivos corrigidos na submissão; DISCURSIVA fica pendente (professor corrige)
+  · PENDENTE: tipos NUMERICA, LACUNAS, ASSOCIACAO, ORDENACAO (não implementados no portal)
+  · PENDENTE: embaralhar_alternativas (lógica do template ainda usa ordem do banco)
+
+
+[ P06 ] LIMITE DE ALUNOS NO TRIAL  ← IMPLEMENTADO 2026-08-10
+  · get_limite_trial(escola) → dict{em_trial, atingido, atual, limite}
+  · _verificar_limite_trial(escola) → raise ValueError se em trial e atingido
+  · aluno_service.criar() chama _verificar_limite_trial() antes de qualquer operação
+  · CriarAlunoView.get/post: passa limite_trial ao template
+  · form_aluno.html: banner informativo (azul/âmbar/vermelho conforme proximidade do limite)
+  · Botão "Cadastrar aluno" desabilitado quando limite atingido
+  · TRIAL → TRIAL_EXPIRADO: transição de status ainda pendente (depende do cron de billing)
+
+
+[ P07 ] COMUNICADOS E AGENDA — REFINAMENTO
+  · Destinatários: lógica de quem realmente recebe cada comunicado.
+  · Notificação ao publicar — quem é notificado e como.
+  · Professor pode criar apenas para suas turmas — validação de escopo.
+  · Leitura rastreada — quem leu e quem não leu (relevante para convocações).
+
+
+[ P08 ] FREQUÊNCIA — REFINAMENTO
+  · Modo de lançamento (DIARIO/SEMANAL/MENSAL) — UI atual suporta?
+  · Alertas de infrequência — notificação ao responsável está funcionando?
+  · Visibilidade do colaborador após R04 (via PermissaoFuncao).
+
+
+[ P09 ] BOLETIM — REFINAMENTO
+  · Aprovação por conselho de classe — fluxo completo.
+  · PDF com identidade visual da escola — testado?
+  · Visibilidade por papel após redistribuição de R03/R04.
+
+
+[ P03-R ] PORTAL DO RESPONSÁVEL — REFINAMENTO
+  · O que o responsável vê no dashboard por filho.
+  · Boletim dos filhos — acesso a notas e frequência.
+  · Financeiro — visualização das cobranças + RegistroPagamento dos filhos.
+  · Comunicados e agenda — leitura.
+  · Notificações — alertas de frequência e desempenho.
+  · Edição do próprio perfil.
+
+
+[ P02-R ] PORTAL DO ALUNO — REFINAMENTO
+  · Boletim próprio — visualização de notas e frequência.
+  · Comunicados — leitura de comunicados direcionados a ele.
+  · Agenda — eventos da escola/turma.
+  · Edição do próprio perfil.
 
 
 ================================================================================
 LOG DE DECISÕES DE REFINAMENTO
 ================================================================================
 
-DATA        REF     DECISÃO
-----------  ------  -----------------------------------------------------------
-2026-07-06  R01     MatriculaTurma criada sempre explicitamente — nunca silenciosa
-2026-07-06  R01     Filtro "Sem turma" na listagem de alunos — ausência visível na UI
-2026-07-06  R02     PerfilResponsavel recebe FK escola — Opção A confirmada
-2026-07-06  R02     Cadastro de aluno com seção opcional de responsável
-2026-07-06  R02     Cadastro de responsável com busca dinâmica de aluno
-2026-07-06  R02     Perfil do aluno com links de vinculação/criação de responsável
-2026-07-06  R02     Perfil do responsável com links de vinculação/criação de aluno
-2026-07-06  R02     desativar() propaga ativo=False para VinculoResponsavelAluno
-2026-07-06  R03     Diretor = gestor/fiscalizador — não operador diário
-2026-07-06  R03     Operação delegada: cadastros e financeiro → Colaborador; frequência/avaliações → Professor
-2026-07-06  R03     Dashboard híbrido: contadores de sistema (mantidos) + alertas de gestão (futura implementação)
-2026-07-06  R03     Alertas de gestão: alunos em risco, inadimplência, pendências, frequência descoberta, atividade recente
-2026-07-06  R03     Navegação do diretor: reorganizar sidebar em grupos por natureza (futura implementação)
-2026-07-06  R03     Diretor mantém acesso aos módulos operacionais para supervisão — não é o operador principal
-2026-07-06  R04     PermissaoFuncao: granularidade por módulo, sem distinção de ação
-2026-07-06  R04     Colaborador sem função = acesso zero (só dashboard com aviso + meu perfil)
-2026-07-06  R04     Helper central colaborador_tem_acesso() substitui mixins hardcoded em todos os módulos
-2026-07-06  R04     Sidebar do colaborador dinâmica — renderiza só módulos permitidos pela função
-2026-07-06  R04     UI de checkboxes no form de FuncaoEscolar para o diretor configurar permissões
-2026-07-06  R04     Ações exclusivas do diretor permanecem exclusivas independente da função
+DATA        REF         DECISÃO
+----------  ----------  --------------------------------------------------------
+2026-07-06  R01         MatriculaTurma criada sempre explicitamente — nunca silenciosa
+2026-07-06  R01         Filtro "Sem turma" na listagem de alunos — ausência visível na UI
+2026-07-06  R02         PerfilResponsavel recebe FK escola — Opção A confirmada
+2026-07-06  R02         Cadastro de aluno com seção opcional de responsável
+2026-07-06  R02         Cadastro de responsável com busca dinâmica de aluno
+2026-07-06  R02         Perfil do aluno com links de vinculação/criação de responsável
+2026-07-06  R02         Perfil do responsável com links de vinculação/criação de aluno
+2026-07-06  R02         desativar() propaga ativo=False para VinculoResponsavelAluno
+2026-07-06  R03         Diretor = gestor/fiscalizador — não operador diário
+2026-07-06  R03         Operação delegada: cadastros e financeiro → Colaborador; frequência/avaliações → Professor
+2026-07-06  R03         Dashboard híbrido: contadores de sistema (mantidos) + alertas de gestão (futura implementação)
+2026-07-06  R03         Alertas de gestão: alunos em risco, inadimplência, pendências, frequência descoberta, atividade recente
+2026-07-06  R03         Navegação do diretor: reorganizar sidebar em grupos por natureza (futura implementação)
+2026-07-06  R03         Diretor mantém acesso aos módulos operacionais para supervisão — não é o operador principal
+2026-07-06  R04         PermissaoFuncao: granularidade por módulo, sem distinção de ação
+2026-07-06  R04         Colaborador sem função = acesso zero (só dashboard com aviso + meu perfil)
+2026-07-06  R04         Helper central colaborador_tem_acesso() substitui mixins hardcoded em todos os módulos
+2026-07-06  R04         Sidebar do colaborador dinâmica — renderiza só módulos permitidos pela função
+2026-07-06  R04         UI de checkboxes no form de FuncaoEscolar para o diretor configurar permissões
+2026-07-06  R04         Ações exclusivas do diretor permanecem exclusivas independente da função
+2026-07-06  R04         IMPLEMENTADO: D1–D5, D7 — PENDENTE: D6 (sidebar dinâmica)
+2026-08-10  R04         D6 implementado: colaborador/_nav.html dinâmica com guards por modulos_permitidos; separadores condicionais por grupo
+2026-08-10  R01         MatriculaTurma criada explicitamente em criar() e matricular(); gerar_ao_matricular() disparado em ambos
+2026-08-10  R01         Filtro "Sem turma" adicionado à lista de alunos com Exists annotation; badge âmbar visível por aluno sem enturmação
+2026-08-10  R01         Bug corrigido: lista.html usava papel.tipo == 'COLABORADOR' (incorreto → FUNCIONARIO)
+2026-08-10  R03-D4      Inadimplência: bug Sum('valor')→Sum('valor_final') corrigido; alunos_inadimplentes_criticos (2+ vencidas) adicionado ao card
+2026-08-10  R03-D4      Frequência descoberta: query correta (registros_frequencia__data, 7 dias) — já estava funcional
+2026-08-10  R03-D4      Alertas pendentes (alunos em risco, avaliações sem nota, atividade recente): código presente mas não validado em produção
+2026-08-10  R03-D5      Sidebar do diretor já estava agrupada (Gestão/Configuração/Equipe/Alunos/Acadêmico/Financeiro e Comunicação) — marcada como implementada
+2026-07-01  P02         Portal do Aluno implementado (emerald theme) — views, templates, URLs
+2026-07-01  P03         Portal do Responsável implementado (violet theme) — views, templates, URLs
+2026-07-13  R03         Redistribuição de permissões Diretor/Colaborador/Professor implementada
+2026-07-14  P01         Professor implementado: cria/edita avaliações, lança notas e frequência das suas turmas
+2026-08-10  F01         PlanoFinanceiro removido — substituído por TabelaMensalidade (por série, com padrão da escola)
+2026-08-10  F01         AnoLetivo ganha data_inicio_matriculas e data_fim_matriculas
+2026-08-10  F01         ConfiguracaoFinanceira ganha dia_vencimento (configurável por escola)
+2026-08-10  F01         CobrancaAluno reestruturada: tipo, competencia, status PREVISTA, valor_bruto/liquido/multa/juros/final, reemissao_de, recorrente, assinatura_id
+2026-08-10  F01         Novo model RegistroPagamento — suporte a pagamento parcial
+2026-08-10  F01         Novo model Renegociacao — histórico auditável de renegociações (exclusivo Diretor)
+2026-08-10  F01         Novo model AssinaturaRecorrente — subscription de cartão (fluxo completo em P04)
+2026-08-10  F01         Atraso: multa uma vez (PENDENTE→VENCIDO) + juros mensal recalculado pelo cron
+2026-08-10  F01         Geração ao matricular: dentro do período → todos os meses PREVISTA; fora → meses restantes PREVISTA
+2026-08-10  F01         Cron ativar_cobrancas: PREVISTA→PENDENTE em D-N dias antes do vencimento
+2026-08-10  F01         Painel financeiro: 5 blocos (receita anual, inadimplência, fluxo futuro, alertas, tabela mensal)
+2026-08-10  F01         Reajuste de mensalidade: atualiza TabelaMensalidade + CobrancaAluno PREVISTA + LogAuditoria
+2026-08-10  F01         Reemissão: original→CANCELADO(REEMITIDA) + nova com reemissao_de FK
+2026-08-10  P05         Avaliação online completa: submeter_respostas, 3 views, 3 templates, URLs, sidebar nav
+2026-08-10  P05         Tipos suportados: MULTIPLA_ESCOLHA, VERDADEIRO_FALSO, MULTIPLAS_RESPOSTAS, RESPOSTA_CURTA, DISCURSIVA
+2026-08-10  P05         DISCURSIVA: aguarda correção manual do professor; NotaAluno criada só quando tudo corrigido
+2026-08-10  P05         Bug avaliacao_service: except aninhado (ValueError, TypeError) corrigido para flat tuple
+2026-08-10  P05         Bug DashboardAlunoView: publicada=True → status=StatusAvaliacao.PUBLICADA
+2026-08-10  P06         Limite trial: get_limite_trial + _verificar_limite_trial em aluno_service; banner + botão disabled no form
+2026-08-10  P06-CRON    expirar_trials: command dedicado com --dry-run, alertas D-3/D-1/D-0 (in-app notificacao), notifica diretores ativos
+2026-08-10  P06-CRON    processar_assinaturas: bloco de trial removido (migrado para expirar_trials); --dry-run adicionado
+2026-08-10  P02-R       Portal aluno: BoletimAlunoView + FrequenciaAlunoView; URLs portal/boletim/ e portal/frequencia/
+2026-08-10  P02-R       Boletim: tabela por matéria × período com média e situação; coluna anual; legenda de cores
+2026-08-10  P02-R       Frequência: barra de progresso por matéria com alerta <75%; lista de faltas não justificadas
+2026-08-10  P02-R       Dashboard: "Ver boletim completo" no card de boletim; "Ver detalhes" no KPI de frequência
+2026-08-10  P03-R       Portal responsável: BoletimFilhoView + FrequenciaFilhoView + FinanceiroResponsavelView
+2026-08-10  P03-R       URLs: portal/filho/<pk>/boletim/, portal/filho/<pk>/frequencia/, portal/financeiro/
+2026-08-10  P03-R       Dashboard: botões "Boletim" e "Frequência" nos cards de filho; nav: link "Financeiro"
+2026-08-10  P03-R       Segurança: views verificam vínculo ativo responsavel→aluno antes de exibir dados
+2026-08-10  P03-R       Financeiro: PENDENTE + VENCIDO + PAGO por filho; KPIs totais; aviso de secretaria
+2026-08-14  F01-P5      Dashboard financeiro completo: 5 blocos (receita, inadimplência detalhada, fluxo 3 meses, alertas, tabela mensal)
+2026-08-14  F01-P3      ativar_cobrancas: management command criado (--dry-run); chama financeiro_service.ativar_cobrancas()
+2026-08-14  BUG-FIN-1   cancelar_previstas_aluno(): cancela cobranças PREVISTA ao transferir/evadir/concluir aluno
+2026-08-14  BUG-FIN-2   gerar_ao_matricular(): raise ValueError quando TabelaMensalidade ausente (era retorno silencioso)
+2026-08-14  BUG-FIN-3   reajustar_ao_trocar_turma(): ao trocar turma cancela PREVISTA e regenera ao valor da nova TabelaMensalidade
 
 
 ================================================================================
-PONTOS PENDENTES DE DEBATE
-================================================================================
-[ Itens a debater nas próximas sessões — por ordem de prioridade ]
-
-[ P01 ] PROFESSOR
-  · Papel e escopo de acesso — o que o professor vê e faz no sistema
-  · Portal do professor — dashboard com o que é relevante para ele
-  · Avaliações — criar, lançar notas, corrigir discursivas
-  · Frequência — lançamento das suas turmas
-  · Boletim — acesso aos alunos das suas turmas/matérias
-  · Comunicados — escrever para suas turmas
-  · Grade horária — visualização do próprio calendário
-  · Visibilidade limitada — professor não vê dados de outros professores
-  · Formação acadêmica — edição do próprio perfil
-
-[ P02 ] PORTAL DO ALUNO
-  · O que o aluno vê no dashboard (além do que já existe)
-  · Avaliação online — fluxo de submissão de respostas (adiado, mas precisa ser debatido)
-  · Boletim próprio — visualização de notas e frequência
-  · Comunicados — leitura de comunicados direcionados a ele
-  · Agenda — eventos da escola/turma
-  · Edição do próprio perfil
-
-[ P03 ] PORTAL DO RESPONSÁVEL
-  · O que o responsável vê no dashboard por filho
-  · Boletim dos filhos — acesso a notas e frequência
-  · Financeiro — visualização das cobranças dos filhos
-  · Comunicados e agenda — leitura
-  · Notificações — alertas de frequência e desempenho
-  · Edição do próprio perfil
-
-[ P04 ] FINANCEIRO — MERCADO PAGO REAL
-  · Gateway ainda é stub — 3 métodos sem implementação real
-  · Fluxo de pagamento online: boleto, Pix, cartão
-  · Webhook para atualização automática de status
-  · Fluxo do responsável pagando pelo portal
-
-[ P05 ] AVALIAÇÃO ONLINE (FLUXO DO ALUNO)
-  · Models já existem (RespostaAluno, OpcaoResposta) mas sem views/templates
-  · Aluno acessa avaliação publicada, responde questões
-  · Múltipla escolha: autocorreção na submissão
-  · Discursiva: professor corrige manualmente
-  · Integração com NotaAluno após correção completa
-
-[ P06 ] LIMITE DE ALUNOS NO TRIAL
-  · AlunoService.criar() não verifica o limite de 30 alunos
-  · Quando atingir: disparar TRIAL → TRIAL_EXPIRADO
-  · Feedback claro na UI ao tentar cadastrar além do limite
-
-[ P07 ] COMUNICADOS E AGENDA — REFINAMENTO
-  · Destinatários: lógica de quem realmente recebe cada comunicado
-  · Notificação ao publicar — quem é notificado e como
-  · Professor pode criar apenas para suas turmas — validação de escopo
-  · Leitura rastreada — quem leu e quem não leu (relevante para convocações)
-
-[ P08 ] FREQUÊNCIA — REFINAMENTO
-  · Modo de lançamento (DIARIO/SEMANAL/MENSAL) — UI atual suporta?
-  · Alertas de infrequência — notificação ao responsável está funcionando?
-  · Visibilidade do colaborador após R04 (via PermissaoFuncao)
-
-[ P09 ] BOLETIM — REFINAMENTO
-  · Aprovação por conselho de classe — fluxo completo
-  · PDF com identidade visual da escola — testado?
-  · Visibilidade por papel após redistribuição de R03/R04
-
-[ P10 ] NAVEGAÇÃO GERAL — REORGANIZAÇÃO
-  · Sidebar do diretor: agrupar por natureza (Gestão / Configuração / Equipe / etc.)
-  · Sidebar do colaborador: dinâmica por PermissaoFuncao (R04)
-  · Sidebar do professor: revisar após debate P01
-  · Consistência visual entre as sidebars dos diferentes papéis
-
-
-================================================================================
-FIM DO ARQUIVO — última atualização: 2026-07-06
+FIM DO ARQUIVO — última atualização: 2026-08-14
 ================================================================================

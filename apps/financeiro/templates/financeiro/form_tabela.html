@@ -1,0 +1,111 @@
+{% extends base_template %}
+
+{% block titulo %}{% if editando %}Editar Tabela{% else %}Nova Entrada — Tabela de Valores{% endif %} — {{ escola.nome }}{% endblock %}
+{% block page_title %}Financeiro{% endblock %}
+
+{% block sidebar_nav %}
+{% if papel.tipo == 'FUNCIONARIO' %}
+{% include "colaborador/_nav.html" with active="financeiro" %}
+{% else %}
+{% include "diretor/_nav.html" with active="financeiro" %}
+{% endif %}
+{% endblock %}
+
+{% block conteudo %}
+<div>
+
+    <div class="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 mb-6">
+        <a href="{% url 'financeiro:dashboard' %}" class="hover:text-[#0d6efd] transition-colors">Financeiro</a>
+        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+        <a href="{% url 'financeiro:lista_tabela' %}" class="hover:text-[#0d6efd] transition-colors">Tabela de Valores</a>
+        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+        <span class="text-slate-600 dark:text-slate-300">{% if editando %}Editar{% else %}Nova Entrada{% endif %}</span>
+    </div>
+
+    <div class="mb-5">
+        <h2 class="text-lg font-semibold text-slate-900 dark:text-white">
+            {% if editando %}Editar Tabela de Valores{% else %}Nova Entrada — Tabela de Valores{% endif %}
+        </h2>
+        {% if not editando %}
+        <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">
+            Deixe o campo "Série" em branco para definir o valor padrão aplicado a todas as séries sem entrada específica.
+        </p>
+        {% endif %}
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 px-6 pt-6 pb-2">
+
+                <!-- Série -->
+                {% if not editando %}
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        {{ form.serie.label }}
+                    </label>
+                    {{ form.serie }}
+                    {% if form.serie.help_text %}
+                    <p class="mt-1 text-xs text-slate-400">{{ form.serie.help_text }}</p>
+                    {% endif %}
+                    {% if form.serie.errors %}<p class="mt-1 text-xs text-red-500">{{ form.serie.errors.0 }}</p>{% endif %}
+                </div>
+                {% else %}
+                <div class="md:col-span-2">
+                    <p class="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Série</p>
+                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                        {% if tabela.serie %}{{ tabela.serie.nome }}{% else %}Padrão da escola{% endif %}
+                    </p>
+                    <p class="text-xs text-slate-400 mt-0.5">A série não pode ser alterada após a criação.</p>
+                </div>
+                {% endif %}
+
+                <!-- Valor da Matrícula -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        {{ form.valor_matricula.label }} <span class="text-red-400">*</span>
+                    </label>
+                    {{ form.valor_matricula }}
+                    {% if form.valor_matricula.errors %}<p class="mt-1 text-xs text-red-500">{{ form.valor_matricula.errors.0 }}</p>{% endif %}
+                </div>
+
+                <!-- Valor da Mensalidade -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                        {{ form.valor_mensalidade.label }} <span class="text-red-400">*</span>
+                    </label>
+                    {{ form.valor_mensalidade }}
+                    {% if form.valor_mensalidade.errors %}<p class="mt-1 text-xs text-red-500">{{ form.valor_mensalidade.errors.0 }}</p>{% endif %}
+                </div>
+
+                <!-- Ativo -->
+                <div class="md:col-span-2">
+                    <label class="flex items-center gap-2.5 cursor-pointer">
+                        {{ form.ativo }}
+                        <span class="text-sm text-slate-700 dark:text-slate-300">Tabela ativa (usada na geração de cobranças)</span>
+                    </label>
+                    {% if form.ativo.errors %}<p class="mt-1 text-xs text-red-500">{{ form.ativo.errors.0 }}</p>{% endif %}
+                </div>
+
+            </div>
+
+            <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 dark:border-slate-700 mt-2">
+                <a href="{% url 'financeiro:lista_tabela' %}"
+                   class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200
+                          dark:bg-slate-700 dark:hover:bg-slate-600
+                          text-slate-600 dark:text-slate-300 text-sm font-medium transition-colors">
+                    Cancelar
+                </a>
+                <button type="submit"
+                        class="px-5 py-2.5 rounded-xl bg-[#0d6efd] hover:bg-[#0b5ed7]
+                               text-white text-sm font-medium transition-colors">
+                    {% if editando %}Salvar Alterações{% else %}Criar Entrada{% endif %}
+                </button>
+            </div>
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}

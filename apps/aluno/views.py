@@ -48,16 +48,21 @@ class ListarAlunosView(_LeituraMixin, View):
     template_name = 'aluno/lista.html'
 
     def get(self, request):
+        from django.db.models import Exists, OuterRef
         escola = request.escola
+
+        _mt_ativa = MatriculaTurma.objects.filter(aluno=OuterRef('pk'), ativo=True)
+
         qs = (
             Aluno.objects
             .filter(escola=escola)
+            .annotate(tem_turma_ativa=Exists(_mt_ativa))
             .prefetch_related('matriculas__turma', 'matriculas__ano_letivo')
             .order_by('nome_completo')
         )
-        busca  = request.GET.get('q', '').strip()
-        ativo  = request.GET.get('ativo', '')
-        turma  = request.GET.get('turma', '')
+        busca     = request.GET.get('q', '').strip()
+        ativo     = request.GET.get('ativo', '')
+        turma     = request.GET.get('turma', '')
         if busca:
             qs = qs.filter(
                 Q(nome_completo__icontains=busca) | Q(matricula__icontains=busca)
@@ -66,11 +71,21 @@ class ListarAlunosView(_LeituraMixin, View):
             qs = qs.filter(ativo=True)
         elif ativo == '0':
             qs = qs.filter(ativo=False)
-        if turma:
+        if turma == 'sem_turma':
+            qs = qs.filter(tem_turma_ativa=False)
+        elif turma:
             qs = qs.filter(matriculas__turma_id=turma, matriculas__ativo=True)
 
         from apps.turma.models import Turma
         turmas = Turma.objects.filter(escola=escola, ativo=True).order_by('nome')
+
+        sem_turma_count = (
+            Aluno.objects
+            .filter(escola=escola, ativo=True)
+            .annotate(tem_turma_ativa=Exists(_mt_ativa))
+            .filter(tem_turma_ativa=False)
+            .count()
+        )
 
         paginator = Paginator(qs, 15)
         page_obj = paginator.get_page(request.GET.get('page'))
@@ -84,6 +99,7 @@ class ListarAlunosView(_LeituraMixin, View):
             page_obj=page_obj,
             total=paginator.count,
             turmas=turmas,
+            sem_turma_count=sem_turma_count,
             filtros={'q': busca, 'ativo': ativo, 'turma': turma},
             query_string=query_string,
         ))
@@ -93,8 +109,11 @@ class CriarAlunoView(_EscritaMixin, View):
     template_name = 'aluno/form_aluno.html'
 
     def get(self, request):
-        form = CriarAlunoForm(escola=request.escola)
-        return render(request, self.template_name, self._ctx(request, form=form, editando=False))
+        form         = CriarAlunoForm(escola=request.escola)
+        limite_trial = aluno_service.get_limite_trial(request.escola)
+        return render(request, self.template_name, self._ctx(
+            request, form=form, editando=False, limite_trial=limite_trial,
+        ))
 
     def post(self, request):
         from django.db import transaction
@@ -111,7 +130,7 @@ class CriarAlunoView(_EscritaMixin, View):
                         'foto':            cd.get('foto'),
                         'turma':           cd.get('turma'),
                         'ano_letivo':      cd.get('ano_letivo'),
-                    })
+                    }, criado_por=request.user)
                     if cd.get('resp_nome'):
                         perfil_dados = {
                             'nome':     cd['resp_nome'],
@@ -142,13 +161,18 @@ class CriarAlunoView(_EscritaMixin, View):
                 return redirect('aluno:detalhe', pk=aluno.pk)
             except ValueError as exc:
                 messages.error(request, str(exc))
-        return render(request, self.template_name, self._ctx(request, form=form, editando=False))
+        limite_trial = aluno_service.get_limite_trial(request.escola)
+        return render(request, self.template_name, self._ctx(
+            request, form=form, editando=False, limite_trial=limite_trial,
+        ))
 
 
 class DetalheAlunoView(_LeituraMixin, View):
     template_name = 'aluno/detalhe.html'
 
     def get(self, request, pk):
+        from apps.financeiro.models import CobrancaAluno, StatusCobranca, TipoCobranca
+
         aluno = get_object_or_404(
             Aluno.objects.prefetch_related(
                 'matriculas__turma', 'matriculas__ano_letivo',
@@ -165,10 +189,23 @@ class DetalheAlunoView(_LeituraMixin, View):
             .select_related('responsavel__usuario')
             .order_by('responsavel__nome')
         )
+
+        # IDs das matrículas ativas que ainda não têm cobranças de mensalidade geradas
+        mats_sem_cobrancas = set()
+        for mat in aluno.matriculas.filter(ativo=True):
+            tem = CobrancaAluno.objects.filter(
+                aluno=aluno,
+                tipo=TipoCobranca.MENSALIDADE,
+                competencia__year=mat.ano_letivo.ano,
+            ).exclude(status=StatusCobranca.CANCELADO).exists()
+            if not tem:
+                mats_sem_cobrancas.add(mat.pk)
+
         return render(request, self.template_name, self._ctx(
             request, aluno=aluno, mat_form=mat_form, troca_form=troca_form,
             acesso_form=acesso_form, vincular_resp_form=vincular_resp_form,
             vinculos_ativos=vinculos_ativos,
+            mats_sem_cobrancas=mats_sem_cobrancas,
         ))
 
 
@@ -215,7 +252,7 @@ class MatricularView(_EscritaMixin, View):
         form  = MatriculaTurmaForm(request.POST, escola=request.escola)
         if form.is_valid():
             try:
-                aluno_service.matricular(aluno, form.cleaned_data['turma'], form.cleaned_data['ano_letivo'])
+                aluno_service.matricular(aluno, form.cleaned_data['turma'], form.cleaned_data['ano_letivo'], criado_por=request.user)
                 messages.success(request, 'Aluno matriculado com sucesso.')
             except ValueError as exc:
                 messages.error(request, str(exc))
@@ -231,8 +268,15 @@ class TrocarTurmaView(_EscritaMixin, View):
         )
         form = TrocarTurmaForm(request.POST, escola=request.escola)
         if form.is_valid():
-            aluno_service.trocar_turma(matricula, form.cleaned_data['nova_turma'])
-            messages.success(request, 'Turma alterada com sucesso.')
+            try:
+                aluno_service.trocar_turma(
+                    matricula,
+                    form.cleaned_data['nova_turma'],
+                    criado_por=request.user,
+                )
+                messages.success(request, 'Turma alterada com sucesso.')
+            except ValueError as exc:
+                messages.error(request, str(exc))
         else:
             messages.error(request, 'Turma inválida.')
         return redirect('aluno:detalhe', pk=matricula.aluno_id)
@@ -325,6 +369,28 @@ class VincularResponsavelAlunoView(_EscritaMixin, View):
         return redirect('aluno:detalhe', pk=aluno.pk)
 
 
+class GerarCobrancasAlunoView(_EscritaMixin, View):
+    """Gera cobranças de matrícula+mensalidade para um aluno que ainda não as possui."""
+
+    def post(self, request, pk, mat_pk):
+        aluno     = get_object_or_404(Aluno, pk=pk, escola=request.escola)
+        matricula = get_object_or_404(
+            MatriculaTurma, pk=mat_pk, aluno=aluno, ativo=True,
+        )
+        from apps.financeiro.services import financeiro_service
+        try:
+            financeiro_service.gerar_ao_matricular(
+                aluno=aluno,
+                turma=matricula.turma,
+                ano_letivo=matricula.ano_letivo,
+                criado_por=request.user,
+            )
+            messages.success(request, 'Cobranças geradas com sucesso.')
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        return redirect('aluno:detalhe', pk=aluno.pk)
+
+
 # ---------------------------------------------------------------------------
 # Portal do Aluno
 # ---------------------------------------------------------------------------
@@ -391,12 +457,13 @@ class DashboardAlunoView(_AlunoMixin, View):
                 )['frequencia_percentual__avg']
                 resultados_periodo = list(resultados_qs)
 
+                from apps.avaliacao.models import StatusAvaliacao
                 avaliacoes_proximas = (
                     Avaliacao.objects
                     .filter(
                         turma=matricula_ativa.turma,
                         ano_letivo=ano_letivo,
-                        publicada=True,
+                        status=StatusAvaliacao.PUBLICADA,
                         data_aplicacao__gte=datetime.date.today(),
                     )
                     .select_related('materia')
@@ -420,6 +487,291 @@ class DashboardAlunoView(_AlunoMixin, View):
             resultados_periodo=resultados_periodo,
             avaliacoes_proximas=avaliacoes_proximas,
             comunicados_recentes=comunicados_recentes,
+        ))
+
+
+class ListarAvaliacoesAlunoView(_AlunoMixin, View):
+    template_name = 'aluno/portal_avaliacoes.html'
+
+    def get(self, request):
+        from apps.avaliacao.models import Avaliacao, StatusAvaliacao, ModalidadeAvaliacao
+        from apps.avaliacao.services import avaliacao_service
+
+        try:
+            aluno = request.user.aluno
+        except Exception:
+            aluno = None
+
+        avaliacoes_data = []
+        if aluno:
+            matricula = aluno.matriculas.filter(ativo=True).select_related('turma', 'ano_letivo').first()
+            if matricula:
+                qs = (
+                    Avaliacao.objects
+                    .filter(
+                        turma=matricula.turma,
+                        ano_letivo=matricula.ano_letivo,
+                        status=StatusAvaliacao.PUBLICADA,
+                        modalidade=ModalidadeAvaliacao.ONLINE,
+                    )
+                    .select_related('materia')
+                    .order_by('data_aplicacao')
+                )
+                for av in qs:
+                    avaliacoes_data.append({
+                        'avaliacao':   av,
+                        'respondida':  avaliacao_service.ja_respondeu(av, aluno),
+                    })
+
+        return render(request, self.template_name, self._ctx(
+            request,
+            active_nav='avaliacoes',
+            aluno=aluno,
+            avaliacoes_data=avaliacoes_data,
+        ))
+
+
+class ResponderAvaliacaoView(_AlunoMixin, View):
+    template_name = 'aluno/portal_avaliacao_responder.html'
+
+    def _get_aluno_e_avaliacao(self, request, pk):
+        from apps.avaliacao.models import Avaliacao, StatusAvaliacao, ModalidadeAvaliacao
+        from django.core.exceptions import PermissionDenied
+
+        avaliacao = get_object_or_404(
+            Avaliacao,
+            pk=pk,
+            escola=request.escola,
+            status=StatusAvaliacao.PUBLICADA,
+            modalidade=ModalidadeAvaliacao.ONLINE,
+        )
+        try:
+            aluno = request.user.aluno
+        except Exception:
+            raise PermissionDenied
+        if not aluno.matriculas.filter(ativo=True, turma=avaliacao.turma).exists():
+            raise PermissionDenied
+        return avaliacao, aluno
+
+    def get(self, request, pk):
+        from apps.avaliacao.services import avaliacao_service
+        avaliacao, aluno = self._get_aluno_e_avaliacao(request, pk)
+
+        if avaliacao_service.ja_respondeu(avaliacao, aluno):
+            return redirect('aluno:portal_avaliacao_resultado', pk=pk)
+
+        questoes = list(avaliacao.questoes.prefetch_related('opcoes').all())
+        if avaliacao.embaralhar_questoes:
+            import random
+            random.shuffle(questoes)
+
+        return render(request, self.template_name, self._ctx(
+            request,
+            active_nav='avaliacoes',
+            avaliacao=avaliacao,
+            questoes=questoes,
+            aluno=aluno,
+        ))
+
+    def post(self, request, pk):
+        from apps.avaliacao.models import TipoQuestao
+        from apps.avaliacao.services import avaliacao_service
+        avaliacao, aluno = self._get_aluno_e_avaliacao(request, pk)
+
+        if avaliacao_service.ja_respondeu(avaliacao, aluno):
+            return redirect('aluno:portal_avaliacao_resultado', pk=pk)
+
+        _UNICO = (TipoQuestao.MULTIPLA_ESCOLHA, TipoQuestao.VERDADEIRO_FALSO)
+        respostas = {}
+        for questao in avaliacao.questoes.all():
+            key = f'q_{questao.pk}'
+            if questao.tipo in _UNICO:
+                respostas[str(questao.pk)] = {'opcao': request.POST.get(key)}
+            elif questao.tipo == TipoQuestao.MULTIPLAS_RESPOSTAS:
+                respostas[str(questao.pk)] = {'opcoes': request.POST.getlist(key)}
+            else:
+                respostas[str(questao.pk)] = {'texto': request.POST.get(key, '')}
+
+        avaliacao_service.submeter_respostas(avaliacao, aluno, respostas)
+        messages.success(request, 'Avaliação enviada com sucesso.')
+        return redirect('aluno:portal_avaliacao_resultado', pk=pk)
+
+
+class ResultadoAvaliacaoView(_AlunoMixin, View):
+    template_name = 'aluno/portal_avaliacao_resultado.html'
+
+    def get(self, request, pk):
+        from apps.avaliacao.models import Avaliacao, ModalidadeAvaliacao, NotaAluno, RespostaAluno
+        from django.core.exceptions import PermissionDenied
+
+        avaliacao = get_object_or_404(
+            Avaliacao,
+            pk=pk,
+            escola=request.escola,
+            modalidade=ModalidadeAvaliacao.ONLINE,
+        )
+        try:
+            aluno = request.user.aluno
+        except Exception:
+            raise PermissionDenied
+        if not aluno.matriculas.filter(ativo=True, turma=avaliacao.turma).exists():
+            raise PermissionDenied
+
+        respostas_map = {
+            r.questao_id: r
+            for r in RespostaAluno.objects.filter(
+                questao__avaliacao=avaliacao, aluno=aluno,
+            ).select_related('questao', 'opcao_escolhida')
+        }
+
+        try:
+            nota_obj = NotaAluno.objects.get(avaliacao=avaliacao, aluno=aluno)
+        except NotaAluno.DoesNotExist:
+            nota_obj = None
+
+        questoes_com_resposta = [
+            {'questao': q, 'resposta': respostas_map.get(q.pk)}
+            for q in avaliacao.questoes.prefetch_related('opcoes').all()
+        ]
+
+        return render(request, self.template_name, self._ctx(
+            request,
+            active_nav='avaliacoes',
+            avaliacao=avaliacao,
+            aluno=aluno,
+            nota_obj=nota_obj,
+            questoes_com_resposta=questoes_com_resposta if avaliacao.exibir_gabarito_ao_finalizar else [],
+        ))
+
+
+class BoletimAlunoView(_AlunoMixin, View):
+    template_name = 'aluno/portal_boletim.html'
+
+    def get(self, request):
+        from collections import defaultdict
+        from apps.boletim.models import ResultadoPeriodo, ResultadoAnual
+        from apps.ano_letivo.models import PeriodoLetivo, TipoPeriodo
+
+        try:
+            aluno = request.user.aluno
+        except Exception:
+            aluno = None
+
+        ano_letivo = periodos = None
+        linhas = []
+
+        if aluno:
+            matricula = aluno.matriculas.filter(ativo=True).select_related('ano_letivo').first()
+            if matricula:
+                ano_letivo = matricula.ano_letivo
+                periodos = list(
+                    PeriodoLetivo.objects
+                    .filter(ano_letivo=ano_letivo, tipo=TipoPeriodo.LETIVO)
+                    .order_by('numero')
+                )
+                resultados = (
+                    ResultadoPeriodo.objects
+                    .filter(aluno=aluno, ano_letivo=ano_letivo)
+                    .select_related('materia', 'periodo_letivo')
+                )
+                matriz    = defaultdict(dict)
+                mat_objs  = {}
+                for r in resultados:
+                    matriz[r.materia_id][r.periodo_letivo_id] = r
+                    mat_objs[r.materia_id] = r.materia
+
+                anuais = {
+                    r.materia_id: r
+                    for r in ResultadoAnual.objects.filter(aluno=aluno, ano_letivo=ano_letivo)
+                }
+                for mid, materia in sorted(mat_objs.items(), key=lambda x: x[1].nome):
+                    linhas.append({
+                        'materia': materia,
+                        'colunas': [matriz[mid].get(p.pk) for p in periodos],
+                        'anual':   anuais.get(mid),
+                    })
+
+        return render(request, self.template_name, self._ctx(
+            request,
+            active_nav='boletim',
+            aluno=aluno,
+            ano_letivo=ano_letivo,
+            periodos=periodos or [],
+            linhas=linhas,
+        ))
+
+
+class FrequenciaAlunoView(_AlunoMixin, View):
+    template_name = 'aluno/portal_frequencia.html'
+
+    def get(self, request):
+        from collections import defaultdict
+        from apps.frequencia.models import PresencaAluno
+        from apps.boletim.models import ResultadoPeriodo
+        from apps.ano_letivo.models import PeriodoLetivo, TipoPeriodo
+
+        try:
+            aluno = request.user.aluno
+        except Exception:
+            aluno = None
+
+        ano_letivo = periodos = None
+        por_materia    = []
+        faltas_recentes = []
+
+        if aluno:
+            matricula = aluno.matriculas.filter(ativo=True).select_related('ano_letivo').first()
+            if matricula:
+                ano_letivo = matricula.ano_letivo
+                periodos   = list(
+                    PeriodoLetivo.objects
+                    .filter(ano_letivo=ano_letivo, tipo=TipoPeriodo.LETIVO)
+                    .order_by('numero')
+                )
+                resultados = (
+                    ResultadoPeriodo.objects
+                    .filter(aluno=aluno, ano_letivo=ano_letivo)
+                    .select_related('materia', 'periodo_letivo')
+                    .order_by('materia__nome', 'periodo_letivo__numero')
+                )
+                mat_map  = defaultdict(list)
+                mat_nome = {}
+                for r in resultados:
+                    mat_map[r.materia_id].append(r)
+                    mat_nome[r.materia_id] = r.materia.nome
+
+                for mid, regs in sorted(mat_map.items(), key=lambda x: mat_nome[x[0]]):
+                    com_dados  = [r for r in regs if r.frequencia_percentual is not None]
+                    media_freq = (
+                        sum(float(r.frequencia_percentual) for r in com_dados) / len(com_dados)
+                        if com_dados else None
+                    )
+                    por_materia.append({
+                        'materia':    regs[0].materia,
+                        'periodos':   regs,
+                        'media_freq': media_freq,
+                    })
+
+                faltas_recentes = list(
+                    PresencaAluno.objects
+                    .filter(
+                        aluno=aluno,
+                        registro__ano_letivo=ano_letivo,
+                        presente=False,
+                        justificado=False,
+                    )
+                    .select_related('registro__materia', 'registro__periodo_letivo')
+                    .order_by('-registro__data')[:20]
+                )
+
+        return render(request, self.template_name, self._ctx(
+            request,
+            active_nav='frequencia',
+            aluno=aluno,
+            ano_letivo=ano_letivo,
+            periodos=periodos or [],
+            por_materia=por_materia,
+            faltas_recentes=faltas_recentes,
         ))
 
 

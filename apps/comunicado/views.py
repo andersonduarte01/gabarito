@@ -1,12 +1,25 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from .forms import ComunicadoForm
-from .models import Comunicado
+from .models import Comunicado, DestinatarioComunicado
 from .services import comunicado_service
+
+
+def _turma_ids_professor(papel):
+    try:
+        from apps.turma.models import ProfessorMateriaTurma
+        return list(
+            ProfessorMateriaTurma.objects
+            .filter(professor=papel.perfil_professor, ativo=True)
+            .values_list('turma_id', flat=True)
+        )
+    except Exception:
+        return []
 
 
 class _LeituraMixin:
@@ -49,7 +62,22 @@ class ListarComunicadosView(_LeituraMixin, View):
 
     def get(self, request):
         escola = request.escola
-        qs = Comunicado.objects.filter(escola=escola).prefetch_related('turmas')
+        papel  = request.papel
+        qs = (
+            Comunicado.objects
+            .filter(escola=escola)
+            .prefetch_related('turmas')
+            .annotate(leituras_count=Count('leituras', distinct=True))
+        )
+
+        if papel.tipo == 'PROFESSOR':
+            prof_turma_ids = _turma_ids_professor(papel)
+            qs = qs.filter(
+                Q(autor=request.user) |
+                Q(publicada=True, destinatarios=DestinatarioComunicado.TODOS) |
+                Q(publicada=True, destinatarios=DestinatarioComunicado.TURMAS,
+                  turmas__id__in=prof_turma_ids)
+            ).distinct()
 
         tipo   = request.GET.get('tipo', '')
         status = request.GET.get('status', '')

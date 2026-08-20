@@ -129,6 +129,16 @@ class ConfiguracaoFinanceira(models.Model):
         default=3,
         help_text='Dias após o vencimento antes de marcar como VENCIDO.',
     )
+    dia_vencimento        = models.PositiveSmallIntegerField(
+        'Dia de vencimento das mensalidades',
+        default=10,
+        help_text='Dia do mês em que as mensalidades vencem (1–28).',
+    )
+    dias_antecedencia_ativacao = models.PositiveSmallIntegerField(
+        'Dias de antecedência para ativar cobrança',
+        default=5,
+        help_text='Quantos dias antes do vencimento a cobrança passa de PREVISTA para PENDENTE.',
+    )
     gateway_padrao        = models.CharField(
         'Gateway padrão', max_length=20,
         choices=GatewayPadrao.choices,

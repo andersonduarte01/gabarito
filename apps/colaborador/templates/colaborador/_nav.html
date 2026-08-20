@@ -9,6 +9,10 @@
     <span class="sidebar-label">Dashboard</span>
 </a>
 
+{% if 'alunos' in modulos_permitidos or 'responsaveis' in modulos_permitidos or 'turmas' in modulos_permitidos or 'professores' in modulos_permitidos %}
+<div class="my-2 border-t border-slate-100 dark:border-slate-700"></div>
+
+{% if 'alunos' in modulos_permitidos %}
 <a href="{% url 'aluno:lista' %}"
    title="Alunos"
    class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
@@ -17,7 +21,9 @@
     <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
     <span class="sidebar-label">Alunos</span>
 </a>
+{% endif %}
 
+{% if 'responsaveis' in modulos_permitidos %}
 <a href="{% url 'responsavel:lista' %}"
    title="Responsáveis"
    class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
@@ -26,7 +32,9 @@
     <i data-lucide="heart-handshake" class="w-4 h-4 shrink-0"></i>
     <span class="sidebar-label">Responsáveis</span>
 </a>
+{% endif %}
 
+{% if 'turmas' in modulos_permitidos %}
 <a href="{% url 'turma:lista' %}"
    title="Turmas"
    class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
@@ -35,7 +43,9 @@
     <i data-lucide="door-open" class="w-4 h-4 shrink-0"></i>
     <span class="sidebar-label">Turmas</span>
 </a>
+{% endif %}
 
+{% if 'professores' in modulos_permitidos %}
 <a href="{% url 'professor:lista' %}"
    title="Professores"
    class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
@@ -44,9 +54,13 @@
     <i data-lucide="graduation-cap" class="w-4 h-4 shrink-0"></i>
     <span class="sidebar-label">Professores</span>
 </a>
+{% endif %}
+{% endif %}
 
+{% if 'avaliacoes' in modulos_permitidos or 'boletim' in modulos_permitidos or 'frequencia' in modulos_permitidos %}
 <div class="my-2 border-t border-slate-100 dark:border-slate-700"></div>
 
+{% if 'avaliacoes' in modulos_permitidos %}
 <a href="{% url 'avaliacao:lista' %}"
    title="Avaliações"
    class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
@@ -55,7 +69,9 @@
     <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i>
     <span class="sidebar-label">Avaliações</span>
 </a>
+{% endif %}
 
+{% if 'boletim' in modulos_permitidos %}
 <a href="{% url 'boletim:index' %}"
    title="Boletim"
    class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
@@ -64,7 +80,9 @@
     <i data-lucide="book-open-check" class="w-4 h-4 shrink-0"></i>
     <span class="sidebar-label">Boletim</span>
 </a>
+{% endif %}
 
+{% if 'frequencia' in modulos_permitidos %}
 <a href="{% url 'frequencia:lista' %}"
    title="Frequência"
    class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
@@ -73,9 +91,13 @@
     <i data-lucide="calendar-check" class="w-4 h-4 shrink-0"></i>
     <span class="sidebar-label">Frequência</span>
 </a>
+{% endif %}
+{% endif %}
 
+{% if 'financeiro' in modulos_permitidos or 'comunicados' in modulos_permitidos or 'agenda' in modulos_permitidos or 'relatorios' in modulos_permitidos %}
 <div class="my-2 border-t border-slate-100 dark:border-slate-700"></div>
 
+{% if 'financeiro' in modulos_permitidos %}
 <a href="{% url 'financeiro:dashboard' %}"
    title="Financeiro"
    class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
@@ -84,7 +106,9 @@
     <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
     <span class="sidebar-label">Financeiro</span>
 </a>
+{% endif %}
 
+{% if 'comunicados' in modulos_permitidos %}
 <a href="{% url 'comunicado:lista' %}"
    title="Comunicados"
    class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
@@ -93,7 +117,9 @@
     <i data-lucide="megaphone" class="w-4 h-4 shrink-0"></i>
     <span class="sidebar-label">Comunicados</span>
 </a>
+{% endif %}
 
+{% if 'agenda' in modulos_permitidos %}
 <a href="{% url 'agenda:lista' %}"
    title="Agenda"
    class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
@@ -102,7 +128,9 @@
     <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i>
     <span class="sidebar-label">Agenda</span>
 </a>
+{% endif %}
 
+{% if 'relatorios' in modulos_permitidos %}
 <a href="{% url 'relatorio:index' %}"
    title="Relatórios"
    class="sidebar-nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
@@ -111,6 +139,8 @@
     <i data-lucide="chart-bar" class="w-4 h-4 shrink-0"></i>
     <span class="sidebar-label">Relatórios</span>
 </a>
+{% endif %}
+{% endif %}
 
 <div class="my-2 border-t border-slate-100 dark:border-slate-700"></div>
 

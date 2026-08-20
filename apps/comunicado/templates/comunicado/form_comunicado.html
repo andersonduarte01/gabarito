@@ -4,7 +4,13 @@
 {% block page_title %}Comunicados{% endblock %}
 
 {% block sidebar_nav %}
+{% if papel.tipo == 'PROFESSOR' %}
+{% include "professor/_nav.html" with active="comunicados" %}
+{% elif papel.tipo == 'FUNCIONARIO' %}
+{% include "colaborador/_nav.html" with active="comunicados" %}
+{% else %}
 {% include "diretor/_nav.html" with active="comunicados" %}
+{% endif %}
 {% endblock %}
 
 {% block conteudo %}

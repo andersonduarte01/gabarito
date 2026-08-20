@@ -14,9 +14,7 @@ def criar(escola, autor, dados):
 def publicar(comunicado):
     from apps.comunicado.models import DestinatarioComunicado
     from apps.notificacao.models import TipoNotificacao
-    from apps.auditoria.models import AcaoAuditoria
     import apps.notificacao.services.notificacao_service as notif_svc
-    import apps.auditoria.services.auditoria_service as audit_svc
 
     if comunicado.publicada:
         return
@@ -46,11 +44,16 @@ def _resolver_destinatarios(comunicado):
             turma__in=turmas,
             situacao=SituacaoMatricula.MATRICULADO,
             ativo=True,
-        ).select_related('aluno__usuario')
+        ).select_related('aluno__usuario').prefetch_related(
+            'aluno__responsaveis__responsavel__usuario',
+        )
         usuarios = set()
         for mat in matriculas:
             if mat.aluno.usuario_id:
                 usuarios.add(mat.aluno.usuario)
+            for vinculo in mat.aluno.responsaveis.filter(ativo=True):
+                if vinculo.responsavel.usuario_id:
+                    usuarios.add(vinculo.responsavel.usuario)
         return list(usuarios)
 
     vinculos = VinculoEscola.objects.filter(escola=escola, ativo=True).select_related('usuario')

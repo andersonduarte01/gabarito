@@ -1,0 +1,211 @@
+{% extends "base/base_aluno.html" %}
+
+{% block titulo %}{{ avaliacao.titulo }}{% endblock %}
+{% block page_title %}Responder Avaliação{% endblock %}
+
+{% block conteudo %}
+
+{# ── Cabeçalho ─────────────────────────────────────────────────────────────── #}
+<div class="mb-6">
+    <a href="{% url 'aluno:portal_avaliacoes' %}"
+       class="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 mb-3 transition-colors">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+        Minhas Avaliações
+    </a>
+    <h2 class="text-xl font-bold text-slate-900 dark:text-white">{{ avaliacao.titulo }}</h2>
+    <div class="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-slate-500 dark:text-slate-400 mt-1">
+        <span class="flex items-center gap-1">
+            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+            {{ avaliacao.materia.nome|default:"—" }}
+        </span>
+        <span class="flex items-center gap-1">
+            <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+            {{ questoes|length }} questão{{ questoes|length|pluralize:"ão,ões" }}
+        </span>
+        <span class="flex items-center gap-1">
+            <i data-lucide="award" class="w-3.5 h-3.5"></i>
+            {{ avaliacao.nota_maxima }} pontos
+        </span>
+    </div>
+</div>
+
+{# ── Aviso de envio único ───────────────────────────────────────────────────── #}
+<div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-xl p-4 mb-6 flex gap-3">
+    <i data-lucide="alert-circle" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
+    <p class="text-xs text-amber-700 dark:text-amber-300">
+        <strong>Atenção:</strong> Após o envio, suas respostas não poderão ser alteradas.
+        Revise tudo antes de confirmar.
+    </p>
+</div>
+
+{# ── Formulário de respostas ────────────────────────────────────────────────── #}
+<form method="post" id="form-avaliacao">
+    {% csrf_token %}
+    <div class="space-y-5">
+
+        {% for questao in questoes %}
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5">
+
+            {# Cabeçalho da questão #}
+            <div class="flex items-start gap-3 mb-4">
+                <span class="shrink-0 w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400
+                             text-xs font-bold flex items-center justify-center mt-0.5">
+                    {{ forloop.counter }}
+                </span>
+                <div class="flex-1">
+                    <p class="text-sm font-medium text-slate-800 dark:text-slate-100 leading-relaxed">
+                        {{ questao.enunciado }}
+                    </p>
+                    {% if questao.imagem %}
+                    <img src="{{ questao.imagem.url }}" alt="Imagem da questão"
+                         class="mt-3 rounded-lg max-h-56 object-contain border border-slate-200 dark:border-slate-600">
+                    {% endif %}
+                    <span class="inline-block mt-2 text-xs text-slate-400">
+                        {{ questao.pontuacao }} ponto{{ questao.pontuacao|pluralize }}
+                        · {{ questao.get_tipo_display }}
+                    </span>
+                </div>
+            </div>
+
+            {# ── Múltipla Escolha / Verdadeiro ou Falso ─────────────────────── #}
+            {% if questao.tipo == 'MULTIPLA_ESCOLHA' or questao.tipo == 'VERDADEIRO_FALSO' %}
+            <div class="space-y-2 ml-10">
+                {% for opcao in questao.opcoes.all %}
+                <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 dark:border-slate-700
+                              hover:border-emerald-300 dark:hover:border-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20
+                              cursor-pointer transition-colors group">
+                    <input type="radio" name="q_{{ questao.pk }}" value="{{ opcao.pk }}"
+                           class="accent-emerald-600 w-4 h-4 shrink-0">
+                    <span class="text-sm text-slate-700 dark:text-slate-300">{{ opcao.texto }}</span>
+                    {% if opcao.imagem %}
+                    <img src="{{ opcao.imagem.url }}" alt="" class="h-10 rounded object-contain ml-auto">
+                    {% endif %}
+                </label>
+                {% endfor %}
+            </div>
+
+            {# ── Múltiplas Respostas ─────────────────────────────────────────── #}
+            {% elif questao.tipo == 'MULTIPLAS_RESPOSTAS' %}
+            <p class="text-xs text-slate-400 dark:text-slate-500 ml-10 mb-2">Selecione todas as corretas.</p>
+            <div class="space-y-2 ml-10">
+                {% for opcao in questao.opcoes.all %}
+                <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 dark:border-slate-700
+                              hover:border-emerald-300 dark:hover:border-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20
+                              cursor-pointer transition-colors">
+                    <input type="checkbox" name="q_{{ questao.pk }}" value="{{ opcao.pk }}"
+                           class="accent-emerald-600 w-4 h-4 shrink-0 rounded">
+                    <span class="text-sm text-slate-700 dark:text-slate-300">{{ opcao.texto }}</span>
+                </label>
+                {% endfor %}
+            </div>
+
+            {# ── Resposta Curta ──────────────────────────────────────────────── #}
+            {% elif questao.tipo == 'RESPOSTA_CURTA' %}
+            <div class="ml-10">
+                <input type="text" name="q_{{ questao.pk }}" maxlength="500"
+                       placeholder="Digite sua resposta..."
+                       class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900
+                              text-sm text-slate-800 dark:text-slate-200 px-4 py-2.5
+                              focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent
+                              placeholder:text-slate-400 dark:placeholder:text-slate-600">
+            </div>
+
+            {# ── Discursiva ──────────────────────────────────────────────────── #}
+            {% elif questao.tipo == 'DISCURSIVA' %}
+            <div class="ml-10">
+                <textarea name="q_{{ questao.pk }}" rows="4" maxlength="5000"
+                          placeholder="Desenvolva sua resposta aqui..."
+                          class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900
+                                 text-sm text-slate-800 dark:text-slate-200 px-4 py-3 resize-none
+                                 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent
+                                 placeholder:text-slate-400 dark:placeholder:text-slate-600"></textarea>
+                <p class="text-xs text-slate-400 mt-1">Esta questão será corrigida pelo professor.</p>
+            </div>
+
+            {% else %}
+            {# Tipo não suportado na versão atual #}
+            <div class="ml-10 p-3 bg-slate-50 dark:bg-slate-700/50 rounded-xl">
+                <p class="text-xs text-slate-400">Tipo de questão não disponível no portal online.</p>
+            </div>
+            {% endif %}
+
+        </div>
+        {% empty %}
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-8 text-center">
+            <p class="text-sm text-slate-400">Esta avaliação não possui questões.</p>
+        </div>
+        {% endfor %}
+
+    </div>
+
+    {# ── Botão de envio ─────────────────────────────────────────────────────── #}
+    {% if questoes %}
+    <div class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5">
+        <div>
+            <p class="text-sm font-medium text-slate-700 dark:text-slate-200">Pronto para enviar?</p>
+            <p class="text-xs text-slate-400 mt-0.5">Após o envio, suas respostas não poderão ser alteradas.</p>
+        </div>
+        <button type="button" id="btn-confirmar"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-sm font-semibold text-white
+                       bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 px-6 py-2.5 rounded-xl transition-colors">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            Enviar Avaliação
+        </button>
+    </div>
+    {% endif %}
+
+</form>
+
+{# ── Modal de confirmação ──────────────────────────────────────────────────── #}
+<div id="modal-confirmacao"
+     class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 w-full max-w-sm shadow-xl">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
+                <i data-lucide="send" class="w-5 h-5 text-emerald-600"></i>
+            </div>
+            <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Confirmar envio</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Esta ação não pode ser desfeita.</p>
+            </div>
+        </div>
+        <p class="text-sm text-slate-600 dark:text-slate-300 mb-5">
+            Tem certeza que deseja enviar suas respostas agora?
+        </p>
+        <div class="flex gap-3">
+            <button type="button" id="btn-cancelar"
+                    class="flex-1 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700
+                           hover:bg-slate-200 dark:hover:bg-slate-600 px-4 py-2.5 rounded-xl transition-colors">
+                Cancelar
+            </button>
+            <button type="button" id="btn-enviar-final"
+                    class="flex-1 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 rounded-xl transition-colors">
+                Sim, enviar
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const btnConfirmar  = document.getElementById('btn-confirmar');
+    const modal         = document.getElementById('modal-confirmacao');
+    const btnCancelar   = document.getElementById('btn-cancelar');
+    const btnEnviarFinal = document.getElementById('btn-enviar-final');
+    const form          = document.getElementById('form-avaliacao');
+
+    if (!btnConfirmar) return;
+
+    btnConfirmar.addEventListener('click', () => modal.classList.remove('hidden'));
+    btnCancelar.addEventListener('click',  () => modal.classList.add('hidden'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+
+    btnEnviarFinal.addEventListener('click', () => {
+        btnEnviarFinal.disabled = true;
+        btnEnviarFinal.textContent = 'Enviando…';
+        form.submit();
+    });
+})();
+</script>
+
+{% endblock %}

@@ -1,0 +1,207 @@
+<!-- Documento do recibo (A4) — componente compartilhado -->
+<div class="max-w-2xl mx-auto my-8 print:my-0 bg-white rounded-2xl print:rounded-none shadow-lg print:shadow-none p-10 print:p-8">
+
+    <!-- Cabeçalho da escola -->
+    <div class="flex items-start gap-5 mb-8 pb-6 border-b-2 border-slate-800">
+        {% if escola.logo %}
+        <img src="{{ escola.logo.url }}" alt="{{ escola.nome }}"
+             class="h-14 w-14 object-contain shrink-0 rounded-xl">
+        {% else %}
+        <div class="w-14 h-14 rounded-xl bg-blue-600 flex items-center justify-center shrink-0">
+            <span class="text-xl font-black text-white select-none">{{ escola.nome|first|upper }}</span>
+        </div>
+        {% endif %}
+        <div class="flex-1 min-w-0">
+            <h1 class="text-xl font-extrabold text-slate-900 leading-tight">{{ escola.nome }}</h1>
+            <div class="text-xs text-slate-500 mt-1 space-y-0.5">
+                {% if escola.cnpj %}
+                <p>CNPJ: {{ escola.cnpj }}</p>
+                {% endif %}
+                {% if escola.endereco %}
+                <p>
+                    {{ escola.endereco.logradouro }}{% if escola.endereco.numero %}, {{ escola.endereco.numero }}{% endif %}
+                    {% if escola.endereco.complemento %} — {{ escola.endereco.complemento }}{% endif %}
+                    {% if escola.endereco.bairro %} · {{ escola.endereco.bairro }}{% endif %}
+                    {% if escola.endereco.cidade %} · {{ escola.endereco.cidade }}/{{ escola.endereco.estado }}{% endif %}
+                    {% if escola.endereco.cep %} · CEP {{ escola.endereco.cep }}{% endif %}
+                </p>
+                {% endif %}
+                {% if escola.telefone or escola.email %}
+                <p>
+                    {% if escola.telefone %}{{ escola.telefone }}{% endif %}
+                    {% if escola.telefone and escola.email %} · {% endif %}
+                    {% if escola.email %}{{ escola.email }}{% endif %}
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Título do documento -->
+    <div class="text-center mb-8">
+        <h2 class="text-lg font-black tracking-widest uppercase text-slate-900">Recibo de Pagamento</h2>
+        <p class="text-sm text-slate-500 mt-1 font-mono">Nº {{ cobranca.pk }}</p>
+    </div>
+
+    <!-- Dados do aluno -->
+    <div class="grid grid-cols-2 gap-x-8 gap-y-4 mb-8 text-sm">
+        <div>
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wide mb-0.5">Aluno</p>
+            <p class="font-semibold text-slate-800">{{ cobranca.aluno.nome_completo }}</p>
+            <p class="text-xs text-slate-500">Matrícula: {{ cobranca.aluno.matricula }}</p>
+        </div>
+        {% if matricula_ativa %}
+        <div>
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wide mb-0.5">Turma / Série</p>
+            <p class="font-semibold text-slate-800">{{ matricula_ativa.turma.nome }}</p>
+            <p class="text-xs text-slate-500">{{ matricula_ativa.turma.serie.nome }} · {{ matricula_ativa.ano_letivo.ano }}</p>
+        </div>
+        {% endif %}
+        {% for v in responsaveis %}{% if forloop.first %}
+        <div>
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wide mb-0.5">Responsável</p>
+            <p class="font-semibold text-slate-800">{{ v.responsavel.nome }}</p>
+            <p class="text-xs text-slate-500">
+                {{ v.get_parentesco_display }}{% if v.responsavel.telefone %} · {{ v.responsavel.telefone }}{% endif %}
+            </p>
+        </div>
+        {% endif %}{% endfor %}
+        <div>
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wide mb-0.5">Emitido em</p>
+            <p class="font-semibold text-slate-800">{% now "d/m/Y \à\s H:i" %}</p>
+        </div>
+    </div>
+
+    <!-- Descrição da cobrança -->
+    <div class="border border-slate-200 rounded-xl overflow-hidden mb-6">
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200">
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Cobrança</p>
+        </div>
+        <div class="divide-y divide-slate-100">
+            <div class="px-4 py-3 text-sm">
+                <p class="font-semibold text-slate-800">{{ cobranca.descricao }}</p>
+                <div class="flex items-center gap-3 mt-1 flex-wrap">
+                    {% if cobranca.tipo == 'MENSALIDADE' %}
+                    <span class="text-[10px] font-semibold px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded">Mensalidade</span>
+                    {% elif cobranca.tipo == 'MATRICULA' %}
+                    <span class="text-[10px] font-semibold px-2 py-0.5 bg-blue-100 text-blue-700 rounded">Matrícula</span>
+                    {% else %}
+                    <span class="text-[10px] font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded">Avulso</span>
+                    {% endif %}
+                    {% if cobranca.competencia %}
+                    <span class="text-xs text-slate-500">Ref: {{ cobranca.competencia|date:"F/Y" }}</span>
+                    {% endif %}
+                    <span class="text-xs text-slate-500">Venc: {{ cobranca.vencimento|date:"d/m/Y" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Valores -->
+    <div class="border border-slate-200 rounded-xl overflow-hidden mb-6">
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200">
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Valores</p>
+        </div>
+        <div class="divide-y divide-slate-100">
+            <div class="flex justify-between items-center px-4 py-3 text-sm">
+                <span class="text-slate-600">Valor bruto</span>
+                <span class="font-semibold text-slate-800">R$ {{ cobranca.valor_bruto|floatformat:2 }}</span>
+            </div>
+            {% if cobranca.valor_bruto != cobranca.valor_liquido %}
+            <div class="flex justify-between items-center px-4 py-3 text-sm">
+                <span class="text-slate-600">Desconto</span>
+                <span class="font-semibold text-emerald-700">− R$ {{ cobranca.desconto|floatformat:2 }}</span>
+            </div>
+            {% endif %}
+            {% if cobranca.valor_multa > 0 %}
+            <div class="flex justify-between items-center px-4 py-3 text-sm">
+                <span class="text-slate-600">Multa por atraso</span>
+                <span class="font-semibold text-red-600">+ R$ {{ cobranca.valor_multa|floatformat:2 }}</span>
+            </div>
+            {% endif %}
+            {% if cobranca.valor_juros > 0 %}
+            <div class="flex justify-between items-center px-4 py-3 text-sm">
+                <span class="text-slate-600">Juros acumulados</span>
+                <span class="font-semibold text-red-600">+ R$ {{ cobranca.valor_juros|floatformat:2 }}</span>
+            </div>
+            {% endif %}
+            <div class="flex justify-between items-center px-4 py-3 text-sm font-bold bg-slate-50">
+                <span class="text-slate-800">Total</span>
+                <span class="text-slate-900">R$ {{ cobranca.valor_final|floatformat:2 }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagamentos recebidos -->
+    {% if pagamentos %}
+    <div class="border border-slate-200 rounded-xl overflow-hidden mb-6">
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200">
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Pagamentos recebidos</p>
+        </div>
+        <div class="divide-y divide-slate-100">
+            {% for p in pagamentos %}
+            <div class="flex items-center justify-between px-4 py-3 text-sm">
+                <div class="space-y-0.5">
+                    <p class="font-medium text-slate-700">{{ p.get_forma_pagamento_display }}</p>
+                    <p class="text-xs text-slate-400">
+                        {{ p.pago_em|date:"d/m/Y \à\s H:i" }}
+                        {% if p.registrado_por %} · {{ p.registrado_por.get_full_name|default:p.registrado_por.email }}{% endif %}
+                    </p>
+                    {% if p.observacao %}
+                    <p class="text-xs text-slate-400 italic">"{{ p.observacao }}"</p>
+                    {% endif %}
+                </div>
+                <span class="font-bold text-emerald-700">R$ {{ p.valor_pago|floatformat:2 }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="flex justify-between items-center px-4 py-3 text-sm font-bold bg-emerald-50 border-t border-emerald-100">
+            <span class="text-emerald-800">Total pago</span>
+            <span class="text-emerald-800">R$ {{ total_pago|floatformat:2 }}</span>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Saldo devedor (se houver) -->
+    {% if valor_restante > 0 %}
+    <div class="flex justify-between items-center px-4 py-3 text-sm font-bold bg-amber-50 border border-amber-200 rounded-xl mb-6">
+        <span class="text-amber-800">Saldo em aberto</span>
+        <span class="text-amber-800">R$ {{ valor_restante|floatformat:2 }}</span>
+    </div>
+    {% endif %}
+
+    <!-- Status badge -->
+    <div class="flex justify-center mb-10">
+        {% if cobranca.status == 'CANCELADO' %}
+        <span class="px-4 py-1.5 rounded-full bg-slate-100 text-slate-500 text-xs font-bold uppercase tracking-widest">Cancelado</span>
+        {% elif cobranca.status == 'PAGO' %}
+        <span class="px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold uppercase tracking-widest">Quitado</span>
+        {% elif total_pago > 0 %}
+        <span class="px-4 py-1.5 rounded-full bg-blue-100 text-blue-700 text-xs font-bold uppercase tracking-widest">Pago parcialmente</span>
+        {% else %}
+        <span class="px-4 py-1.5 rounded-full bg-amber-100 text-amber-700 text-xs font-bold uppercase tracking-widest">Pendente</span>
+        {% endif %}
+    </div>
+
+    <!-- Assinaturas -->
+    <div class="mt-4 grid grid-cols-2 gap-16 text-sm text-slate-500 text-center">
+        <div>
+            <div class="border-t border-slate-400 mb-2"></div>
+            <p>Assinatura do Caixa</p>
+            <p class="font-semibold text-slate-700">{{ escola.nome }}</p>
+        </div>
+        <div>
+            <div class="border-t border-slate-400 mb-2"></div>
+            <p>Assinatura do Responsável</p>
+            {% for v in responsaveis %}{% if forloop.first %}
+            <p class="font-semibold text-slate-700">{{ v.responsavel.nome }}</p>
+            {% endif %}{% endfor %}
+        </div>
+    </div>
+
+    <!-- Rodapé -->
+    <p class="text-center text-xs text-slate-400 mt-10 pt-6 border-t border-slate-100">
+        Documento emitido pelo EduCare · {{ escola.nome }} · {% now "d/m/Y H:i" %}
+    </p>
+
+</div>

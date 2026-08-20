@@ -4,7 +4,7 @@
 {% block page_title %}Alunos{% endblock %}
 
 {% block sidebar_nav %}
-{% if papel.tipo == 'COLABORADOR' %}
+{% if papel.tipo == 'FUNCIONARIO' %}
 {% include "colaborador/_nav.html" with active="alunos" %}
 {% else %}
 {% include "diretor/_nav.html" with active="alunos" %}
@@ -41,6 +41,9 @@
                        bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100
                        focus:outline-none focus:ring-2 focus:ring-[#0d6efd]/40 focus:border-[#0d6efd]">
             <option value="">Todas as turmas</option>
+            <option value="sem_turma" {% if filtros.turma == 'sem_turma' %}selected{% endif %}>
+                Sem turma{% if sem_turma_count %} ({{ sem_turma_count }}){% endif %}
+            </option>
             {% for t in turmas %}
             <option value="{{ t.pk }}" {% if filtros.turma == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.nome }}</option>
             {% endfor %}
@@ -83,6 +86,11 @@
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-700 text-slate-500">
                                 {{ aluno.matricula }}
                             </span>
+                            {% if aluno.ativo and not aluno.tem_turma_ativa %}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-600">
+                                Sem turma
+                            </span>
+                            {% endif %}
                             {% if not aluno.ativo %}
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-red-100 dark:bg-red-900/30 text-red-500">
                                 Inativo
@@ -90,11 +98,11 @@
                             {% endif %}
                         </div>
                         <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                            {% for mat in aluno.matriculas.all %}
-                            {% if mat.ativo %}{{ mat.turma.nome }} · {{ mat.ano_letivo.ano }}{% endif %}
-                            {% empty %}
-                            Sem turma ativa
-                            {% endfor %}
+                            {% if aluno.tem_turma_ativa %}
+                            {% for mat in aluno.matriculas.all %}{% if mat.ativo %}{{ mat.turma.nome }} · {{ mat.ano_letivo.ano }}{% endif %}{% endfor %}
+                            {% else %}
+                            Aguardando enturmação
+                            {% endif %}
                         </p>
                     </div>
                 </div>

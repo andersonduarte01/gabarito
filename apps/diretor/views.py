@@ -106,10 +106,19 @@ class DashboardView(DiretorRequiredMixin, View):
         _inad = (
             CobrancaAluno.objects
             .filter(aluno__escola=escola, status=StatusCobranca.VENCIDO)
-            .aggregate(total=Sum('valor'), quantidade=Count('id'))
+            .aggregate(total=Sum('valor_final'), quantidade=Count('id'))
         )
         inadimplencia_qtd   = _inad['quantidade'] or 0
         inadimplencia_total = _inad['total'] or 0
+
+        alunos_inadimplentes_criticos = (
+            CobrancaAluno.objects
+            .filter(aluno__escola=escola, status=StatusCobranca.VENCIDO)
+            .values('aluno_id')
+            .annotate(qt=Count('id'))
+            .filter(qt__gte=2)
+            .count()
+        )
 
         avaliacoes_sem_nota = (
             Avaliacao.objects
@@ -147,6 +156,7 @@ class DashboardView(DiretorRequiredMixin, View):
             alunos_em_risco=alunos_em_risco,
             inadimplencia_qtd=inadimplencia_qtd,
             inadimplencia_total=inadimplencia_total,
+            alunos_inadimplentes_criticos=alunos_inadimplentes_criticos,
             avaliacoes_sem_nota=avaliacoes_sem_nota,
             turmas_sem_frequencia=turmas_sem_frequencia,
             logs_recentes=logs_recentes,

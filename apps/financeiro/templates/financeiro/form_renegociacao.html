@@ -1,0 +1,186 @@
+{% extends base_template %}
+
+{% block titulo %}Renegociação — {{ escola.nome }}{% endblock %}
+{% block page_title %}Financeiro{% endblock %}
+
+{% block sidebar_nav %}
+{% if papel.tipo == 'FUNCIONARIO' %}
+{% include "colaborador/_nav.html" with active="financeiro" %}
+{% else %}
+{% include "diretor/_nav.html" with active="financeiro" %}
+{% endif %}
+{% endblock %}
+
+{% block conteudo %}
+<div>
+
+    <div class="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 mb-6">
+        <a href="{% url 'financeiro:dashboard' %}" class="hover:text-[#0d6efd] transition-colors">Financeiro</a>
+        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+        <a href="{% url 'financeiro:lista_cobrancas' %}" class="hover:text-[#0d6efd] transition-colors">Cobranças</a>
+        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+        <span class="text-slate-600 dark:text-slate-300">Renegociação</span>
+    </div>
+
+    <div class="mb-5">
+        <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Renegociação de Débitos</h2>
+        <p class="text-sm text-slate-400 dark:text-slate-500 mt-0.5">
+            As cobranças selecionadas serão canceladas e substituídas por novas cobranças com o valor negociado.
+        </p>
+    </div>
+
+    <!-- Passo 1: Buscar responsável -->
+    {% if not responsavel %}
+    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-6">
+        <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-4">Passo 1 — Selecionar Responsável</h3>
+        <form method="get" class="flex gap-3">
+            <div class="flex-1">
+                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                    ID do Responsável Financeiro
+                </label>
+                <input type="number" name="responsavel" min="1"
+                       placeholder="Digite o ID do responsável"
+                       class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800
+                              border border-slate-200 dark:border-slate-700 rounded-lg
+                              text-slate-900 dark:text-slate-100 focus:outline-none
+                              focus:ring-2 focus:ring-[#0d6efd]/30 focus:border-[#0d6efd]">
+            </div>
+            <div class="flex items-end">
+                <button type="submit"
+                        class="px-5 py-2 rounded-lg bg-[#0d6efd] hover:bg-[#0b5ed7] text-white text-sm font-medium transition-colors">
+                    Buscar
+                </button>
+            </div>
+        </form>
+        <p class="mt-3 text-xs text-slate-400">
+            O ID do responsável pode ser encontrado na ficha do aluno ou na lista de responsáveis.
+        </p>
+    </div>
+
+    {% else %}
+    <!-- Passo 2: Cobranças e valores -->
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="responsavel_id" value="{{ responsavel.pk }}">
+
+        <!-- Responsável -->
+        <div class="bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 mb-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-400 mb-0.5">Responsável Financeiro</p>
+                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ responsavel.nome }}</p>
+                    {% if responsavel.cpf %}<p class="text-xs text-slate-400">CPF: {{ responsavel.cpf }}</p>{% endif %}
+                </div>
+                <a href="{% url 'financeiro:renegociacao' %}"
+                   class="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors">
+                    Trocar responsável
+                </a>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+            <!-- Lista de cobranças -->
+            <div class="lg:col-span-2">
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm">
+                    <div class="px-5 pt-5 pb-3 border-b border-slate-100 dark:border-slate-700">
+                        <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Cobranças Pendentes / Vencidas</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Selecione as cobranças que farão parte da renegociação.</p>
+                    </div>
+
+                    {% if cobrancas_vencidas %}
+                    <div class="divide-y divide-slate-100 dark:divide-slate-700">
+                        {% for c in cobrancas_vencidas %}
+                        <label class="flex items-center gap-3 px-5 py-3.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                            <input type="checkbox" name="cobrancas_ids" value="{{ c.pk }}"
+                                   class="w-4 h-4 rounded border-slate-300 text-[#0d6efd]">
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ c.aluno.nome_completo }}</p>
+                                <p class="text-xs text-slate-400 mt-0.5">
+                                    {{ c.descricao }}
+                                    {% if c.competencia %} · Ref. {{ c.competencia|date:"m/Y" }}{% endif %}
+                                    · Venc. {{ c.vencimento|date:"d/m/Y" }}
+                                </p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">R$ {{ c.valor_final|floatformat:2 }}</p>
+                                {% if c.status == 'VENCIDO' %}
+                                <span class="text-[10px] text-red-500">Vencida</span>
+                                {% else %}
+                                <span class="text-[10px] text-amber-500">Pendente</span>
+                                {% endif %}
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="flex flex-col items-center justify-center py-12 px-5 text-center">
+                        <i data-lucide="check-circle" class="w-8 h-8 text-emerald-400 mb-3"></i>
+                        <p class="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-1">Nenhuma cobrança em aberto</p>
+                        <p class="text-xs text-slate-400">Este responsável não possui cobranças pendentes ou vencidas.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Painel de condições -->
+            <div class="lg:col-span-1">
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm">
+                    <div class="px-5 pt-5 pb-3 border-b border-slate-100 dark:border-slate-700">
+                        <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Condições da Renegociação</h3>
+                    </div>
+                    <div class="px-5 py-4 space-y-4">
+
+                        <!-- Valor negociado -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                                {{ form.valor_negociado.label }} <span class="text-red-400">*</span>
+                            </label>
+                            {{ form.valor_negociado }}
+                            {% if form.valor_negociado.errors %}<p class="mt-1 text-xs text-red-500">{{ form.valor_negociado.errors.0 }}</p>{% endif %}
+                        </div>
+
+                        <!-- Motivo -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                                {{ form.motivo.label }} <span class="text-red-400">*</span>
+                            </label>
+                            {{ form.motivo }}
+                            {% if form.motivo.errors %}<p class="mt-1 text-xs text-red-500">{{ form.motivo.errors.0 }}</p>{% endif %}
+                        </div>
+
+                    </div>
+
+                    <!-- Aviso -->
+                    <div class="mx-5 mb-4 flex items-start gap-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3">
+                        <i data-lucide="triangle-alert" class="w-3.5 h-3.5 text-amber-500 mt-0.5 shrink-0"></i>
+                        <p class="text-xs text-amber-600 dark:text-amber-500 leading-relaxed">
+                            As cobranças selecionadas serão <strong>canceladas</strong> e novas cobranças serão geradas com o valor negociado.
+                        </p>
+                    </div>
+
+                    <div class="px-5 pb-5">
+                        {% if cobrancas_vencidas %}
+                        <button type="submit"
+                                class="w-full flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl
+                                       bg-[#0d6efd] hover:bg-[#0b5ed7] text-white text-sm font-medium transition-colors">
+                            <i data-lucide="handshake" class="w-4 h-4"></i>
+                            Registrar Renegociação
+                        </button>
+                        {% else %}
+                        <button type="button" disabled
+                                class="w-full px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700
+                                       text-slate-400 text-sm font-medium cursor-not-allowed">
+                            Nenhuma cobrança selecionável
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </form>
+    {% endif %}
+
+</div>
+{% endblock %}
