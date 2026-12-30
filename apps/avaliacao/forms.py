@@ -68,7 +68,7 @@ class AvaliacaoForm(forms.Form):
         widget=forms.NumberInput(attrs={'class': _INPUT, 'step': '0.5'}),
     )
 
-    def __init__(self, *args, escola=None, instance=None, turma_ids=None, **kwargs):
+    def __init__(self, *args, escola=None, instance=None, turma_ids=None, materia_ids=None, ano_letivo_ativo=None, professor_inicial=None, **kwargs):
         super().__init__(*args, **kwargs)
         from apps.turma.models import Turma
         from apps.materia.models import Materia
@@ -81,7 +81,7 @@ class AvaliacaoForm(forms.Form):
                 turma_qs = turma_qs.filter(pk__in=turma_ids)
             series_ids = turma_qs.values_list('serie_id', flat=True)
             self.fields['turma'].queryset          = turma_qs
-            self.fields['materia'].queryset        = (
+            materia_qs = (
                 Materia.objects
                 .filter(escola=escola, ativo=True,
                         series_config__serie_id__in=series_ids,
@@ -89,6 +89,9 @@ class AvaliacaoForm(forms.Form):
                 .distinct()
                 .order_by('nome')
             )
+            if materia_ids is not None:
+                materia_qs = materia_qs.filter(pk__in=materia_ids)
+            self.fields['materia'].queryset = materia_qs
             self.fields['professor'].queryset      = (
                 PerfilProfessor.objects
                 .filter(papel__vinculo__escola=escola, papel__ativo=True)
@@ -108,6 +111,12 @@ class AvaliacaoForm(forms.Form):
             self.fields['professor'].queryset      = PerfilProfessor.objects.none()
             self.fields['ano_letivo'].queryset     = AnoLetivo.objects.none()
             self.fields['periodo_letivo'].queryset = PeriodoLetivo.objects.none()
+
+        if ano_letivo_ativo and not instance:
+            self.fields['ano_letivo'].initial = ano_letivo_ativo.pk
+
+        if professor_inicial and not instance:
+            self.fields['professor'].initial = professor_inicial.pk
 
         if instance:
             self.initial.update({

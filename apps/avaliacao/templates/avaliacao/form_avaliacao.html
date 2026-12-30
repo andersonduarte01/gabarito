@@ -87,8 +87,16 @@
                     <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
                         {{ form.professor.label }}
                     </label>
+                    {% if papel.tipo == 'PROFESSOR' %}
+                    <div class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-700/50
+                                border border-slate-200 dark:border-slate-600 rounded-lg
+                                text-slate-700 dark:text-slate-300">
+                        {{ usuario.nome }}
+                    </div>
+                    {% else %}
                     {{ form.professor }}
                     {% if form.professor.errors %}<p class="mt-1 text-xs text-red-500">{{ form.professor.errors.0 }}</p>{% endif %}
+                    {% endif %}
                 </div>
 
                 <!-- Ano Letivo -->
@@ -147,4 +155,34 @@
     </form>
 
 </div>
+
+{% if not editando %}
+<script>
+(function () {
+    const mapa = {{ professores_por_materia_json|default:"{}"|safe }};
+    const selMateria   = document.getElementById('id_materia');
+    const selProfessor = document.getElementById('id_professor');
+
+    function atualizarProfessor() {
+        const mid = selMateria.value;
+        const lista = mapa[mid] || [];
+
+        selProfessor.innerHTML = '<option value="">— Sem professor —</option>';
+        lista.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = p.nome;
+            selProfessor.appendChild(opt);
+        });
+
+        if (lista.length === 1) {
+            selProfessor.value = lista[0].id;
+        }
+    }
+
+    selMateria.addEventListener('change', atualizarProfessor);
+})();
+</script>
+{% endif %}
+
 {% endblock %}

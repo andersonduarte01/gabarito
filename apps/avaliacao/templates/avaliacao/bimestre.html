@@ -1,0 +1,260 @@
+{% extends base_template %}
+{% load l10n %}
+
+{% block titulo %}Bimestre — {{ avaliacao.materia.nome }} — {{ escola.nome }}{% endblock %}
+{% block page_title %}Bimestre{% endblock %}
+
+{% block sidebar_nav %}
+{% if papel.tipo == 'PROFESSOR' %}
+{% include "professor/_nav.html" with active="avaliacoes" %}
+{% else %}
+{% include "diretor/_nav.html" with active="avaliacoes" %}
+{% endif %}
+{% endblock %}
+
+{% block conteudo %}
+<div class="space-y-5">
+
+    <!-- Breadcrumb -->
+    <nav class="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 flex-wrap">
+        <a href="{% url 'avaliacao:lista' %}" class="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">Avaliações</a>
+        <i data-lucide="chevron-right" class="w-3.5 h-3.5 shrink-0"></i>
+        <a href="{% url 'avaliacao:detalhe' avaliacao.pk %}" class="hover:text-slate-700 dark:hover:text-slate-200 transition-colors truncate max-w-48">{{ avaliacao.titulo }}</a>
+        <i data-lucide="chevron-right" class="w-3.5 h-3.5 shrink-0"></i>
+        <span class="text-slate-700 dark:text-slate-200 font-medium">Bimestre</span>
+    </nav>
+
+    <!-- Header -->
+    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div class="min-w-0">
+                <h2 class="text-xl font-bold text-slate-900 dark:text-white">
+                    {{ avaliacao.periodo_letivo.nome|default:"Sem período letivo" }}
+                </h2>
+                <div class="flex items-center gap-3 mt-2 flex-wrap text-sm text-slate-500 dark:text-slate-400">
+                    <span class="flex items-center gap-1.5">
+                        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                        {{ avaliacao.turma.nome }}
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                        {{ avaliacao.materia.nome }}
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                        {{ avaliacao.ano_letivo.ano }}
+                    </span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500">
+                        {{ avaliacoes_reg|length }} avaliação{{ avaliacoes_reg|length|pluralize:",ões" }}{% if avaliacoes_ativ %} · {{ avaliacoes_ativ|length }} atividade{{ avaliacoes_ativ|length|pluralize }}{% endif %}
+                    </span>
+                </div>
+            </div>
+            {% if avaliacao.periodo_letivo and papel.tipo != 'FUNCIONARIO' %}
+            <form method="post" class="shrink-0">
+                {% csrf_token %}
+                <button type="submit"
+                        class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium
+                               bg-[#0d6efd] hover:bg-[#0b5ed7] text-white rounded-xl transition-colors">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    Recalcular Bimestre
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Matriz de notas -->
+    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+        {% if aluno_rows %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-slate-100 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-700/30">
+                        <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 sticky left-0 bg-slate-50/60 dark:bg-slate-700/30 min-w-52">
+                            Aluno
+                        </th>
+
+                        {% for av in avaliacoes_reg %}
+                        <th class="px-3 py-3 text-center min-w-28">
+                            <a href="{% url 'avaliacao:detalhe' av.pk %}"
+                               class="group block hover:text-[#0d6efd] transition-colors"
+                               title="{{ av.titulo }}">
+                                <span class="block text-[10px] font-medium uppercase tracking-wide
+                                             {% if av.tipo == 'RECUPERACAO' %}text-amber-500{% else %}text-slate-400 dark:text-slate-500{% endif %}
+                                             group-hover:text-[#0d6efd]">
+                                    {{ av.get_tipo_display }}
+                                </span>
+                                <span class="block text-xs font-semibold text-slate-700 dark:text-slate-200 group-hover:text-[#0d6efd] truncate max-w-24 mx-auto mt-0.5">
+                                    {{ av.titulo|truncatechars:14 }}
+                                </span>
+                                <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                    /{{ av.nota_maxima|unlocalize }}
+                                    {% if av.peso != 1 %}· p{{ av.peso|unlocalize }}{% endif %}
+                                </span>
+                            </a>
+                        </th>
+                        {% endfor %}
+
+                        <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 min-w-24">
+                            Média
+                        </th>
+
+                        {% for av in avaliacoes_ativ %}
+                        <th class="px-3 py-3 text-center min-w-28 border-l border-slate-100 dark:border-slate-700">
+                            <a href="{% url 'avaliacao:detalhe' av.pk %}"
+                               class="group block hover:text-[#0d6efd] transition-colors"
+                               title="{{ av.titulo }}">
+                                <span class="block text-[10px] font-medium uppercase tracking-wide text-violet-500 group-hover:text-[#0d6efd]">
+                                    {{ av.get_tipo_display }}
+                                </span>
+                                <span class="block text-xs font-semibold text-slate-700 dark:text-slate-200 group-hover:text-[#0d6efd] truncate max-w-24 mx-auto mt-0.5">
+                                    {{ av.titulo|truncatechars:14 }}
+                                </span>
+                                <span class="block text-[10px] text-violet-400 mt-0.5">
+                                    +{{ av.nota_maxima|unlocalize }}
+                                </span>
+                            </a>
+                        </th>
+                        {% endfor %}
+
+                        {% if avaliacoes_ativ %}
+                        <th class="px-4 py-3 text-center text-xs font-semibold text-violet-500 dark:text-violet-400 min-w-28 border-l border-slate-100 dark:border-slate-700">
+                            Média Final
+                        </th>
+                        {% endif %}
+
+                        <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 min-w-28">
+                            Situação
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-50 dark:divide-slate-700/40">
+                    {% for row in aluno_rows %}
+                    <tr class="hover:bg-slate-50/40 dark:hover:bg-slate-700/20 transition-colors">
+
+                        <!-- Aluno -->
+                        <td class="px-4 py-3 sticky left-0 bg-white dark:bg-slate-800 hover:bg-slate-50/40 dark:hover:bg-slate-700/20">
+                            <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate max-w-48">{{ row.mat.aluno.nome_completo }}</p>
+                            <p class="text-xs text-slate-400 dark:text-slate-500">{{ row.mat.aluno.matricula }}</p>
+                        </td>
+
+                        <!-- Notas regulares (PROVA, TRABALHO, SEMINARIO, RECUPERACAO) -->
+                        {% for av, nota in row.notas_cols_reg %}
+                        <td class="px-3 py-3 text-center">
+                            {% if nota %}
+                                {% if nota.ausente %}
+                                <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">AUS</span>
+                                {% elif nota.nota is not None %}
+                                    {% if nota.nota >= nota_minima %}
+                                    <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400">{{ nota.nota|unlocalize }}</span>
+                                    {% else %}
+                                    <span class="text-sm font-bold text-red-500 dark:text-red-400">{{ nota.nota|unlocalize }}</span>
+                                    {% endif %}
+                                    <span class="text-[10px] text-slate-400 dark:text-slate-500">/{{ av.nota_maxima|unlocalize }}</span>
+                                {% else %}
+                                <span class="text-slate-300 dark:text-slate-600">—</span>
+                                {% endif %}
+                            {% else %}
+                            <span class="text-slate-300 dark:text-slate-600">—</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+
+                        <!-- Média ponderada -->
+                        <td class="px-4 py-3 text-center">
+                            {% if row.media is not None %}
+                                {% if row.media >= nota_minima %}
+                                <span class="text-base font-bold text-emerald-600 dark:text-emerald-400">{{ row.media|unlocalize }}</span>
+                                {% else %}
+                                <span class="text-base font-bold text-red-500 dark:text-red-400">{{ row.media|unlocalize }}</span>
+                                {% endif %}
+                            {% else %}
+                            <span class="text-slate-300 dark:text-slate-600">—</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Notas de atividade (bônus) -->
+                        {% for av, nota in row.notas_cols_ativ %}
+                        <td class="px-3 py-3 text-center border-l border-slate-100 dark:border-slate-700">
+                            {% if nota %}
+                                {% if nota.ausente %}
+                                <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">AUS</span>
+                                {% elif nota.nota is not None %}
+                                <span class="text-sm font-bold text-violet-600 dark:text-violet-400">+{{ nota.nota|unlocalize }}</span>
+                                {% else %}
+                                <span class="text-slate-300 dark:text-slate-600">—</span>
+                                {% endif %}
+                            {% else %}
+                            <span class="text-slate-300 dark:text-slate-600">—</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+
+                        <!-- Média Final (média + bônus atividade) — só exibida se há atividades -->
+                        {% if avaliacoes_ativ %}
+                        <td class="px-4 py-3 text-center border-l border-slate-100 dark:border-slate-700">
+                            {% if row.media_final is not None %}
+                                {% if row.media_final >= nota_minima %}
+                                <span class="text-base font-bold text-emerald-600 dark:text-emerald-400">{{ row.media_final|unlocalize }}</span>
+                                {% else %}
+                                <span class="text-base font-bold text-red-500 dark:text-red-400">{{ row.media_final|unlocalize }}</span>
+                                {% endif %}
+                            {% else %}
+                            <span class="text-slate-300 dark:text-slate-600">—</span>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+
+                        <!-- Situação: usa media_final quando há atividades, senão media -->
+                        {% with base=row.media_final|default:row.media %}
+                        <td class="px-4 py-3 text-center">
+                            {% if base is not None %}
+                                {% if base >= nota_minima %}
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Aprovado
+                                </span>
+                                {% elif row.nota_rec is not None %}
+                                    {% if row.resultado and row.resultado.situacao_periodo == 'APROVADO' %}
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Aprovado (rec)
+                                    </span>
+                                    {% else %}
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Reprovado
+                                    </span>
+                                    {% endif %}
+                                {% else %}
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Recuperação
+                                </span>
+                                {% endif %}
+                            {% else %}
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-700 text-slate-500">
+                                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Em curso
+                            </span>
+                            {% endif %}
+                        </td>
+                        {% endwith %}
+
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if not avaliacao.periodo_letivo %}
+        <p class="text-xs text-slate-400 px-4 py-3 border-t border-slate-100 dark:border-slate-700">
+            * Avaliação sem período letivo — situação e recálculo indisponíveis.
+        </p>
+        {% endif %}
+
+        {% else %}
+        <div class="flex flex-col items-center justify-center py-14 text-center px-4">
+            <i data-lucide="users" class="w-8 h-8 text-slate-300 dark:text-slate-600 mb-3"></i>
+            <p class="text-sm text-slate-400 dark:text-slate-500">Nenhum aluno matriculado na turma.</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

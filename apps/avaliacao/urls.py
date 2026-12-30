@@ -15,6 +15,9 @@ urlpatterns = [
     path('<int:pk>/questao/<int:questao_pk>/remover/',                               views.RemoverQuestaoView.as_view(),   name='questao_remover'),
     path('<int:pk>/questao/<int:questao_pk>/opcao/adicionar/',                       views.AdicionarOpcaoView.as_view(),   name='opcao_adicionar'),
     path('<int:pk>/questao/<int:questao_pk>/opcao/<int:opcao_pk>/remover/',          views.RemoverOpcaoView.as_view(),     name='opcao_remover'),
+    path('<int:pk>/questao/<int:questao_pk>/opcao/<int:opcao_pk>/marcar-correta/', views.MarcarCorretaView.as_view(),    name='opcao_marcar_correta'),
+    path('<int:pk>/nota/<int:aluno_pk>/',                                             views.LancarNotaAlunoView.as_view(),  name='nota_aluno'),
+    path('<int:pk>/exportar-notas/',                                                  views.ExportarNotasCSVView.as_view(), name='exportar_notas'),
     path('<int:pk>/exportar-pdf/',                                                   views.ExportarPdfView.as_view(),      name='exportar_pdf'),
     path('<int:pk>/lancar-notas/',                                                   views.LancarNotasView.as_view(),      name='lancar_notas'),
 ]
