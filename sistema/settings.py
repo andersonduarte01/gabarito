@@ -143,12 +143,12 @@ LOGOUT_REDIRECT_URL = '/accounts/login/'
 # ── Segurança (Cloudflare Tunnel termina TLS) ────────────────────────────────
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = False  # Cloudflare já termina TLS — redirecionar aqui causa loop
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
-SECURE_CONTENT_TYPE_NOSNIFF = True
-SECURE_HSTS_SECONDS = 31536000
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-SECURE_HSTS_PRELOAD = True
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_CONTENT_TYPE_NOSNIFF = not DEBUG
+SECURE_HSTS_SECONDS = 0 if DEBUG else 31536000
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
+SECURE_HSTS_PRELOAD = not DEBUG
 
 CSRF_TRUSTED_ORIGINS = [
     'https://educareprime.com.br',
@@ -263,7 +263,7 @@ UNFOLD = {
                 "title": "Financeiro",
                 "collapsible": False,
                 "items": [
-                    {"title": "Planos",            "icon": "layers",       "link": reverse_lazy("admin:financeiro_planofinanceiro_changelist")},
+                    {"title": "Tabelas de Mensalidade", "icon": "table", "link": reverse_lazy("admin:financeiro_tabelamensalidade_changelist")},
                     {"title": "Cobranças",         "icon": "receipt_long", "link": reverse_lazy("admin:financeiro_cobrancaaluno_changelist")},
                     {"title": "Config. Financeira", "icon": "settings",    "link": reverse_lazy("admin:configuracao_configuracaofinanceira_changelist")},
                 ],
