@@ -26,6 +26,37 @@
 </div>
 {% endif %}
 
+{# ── Alertas de Configuração Inicial ─────────────────────────────────────── #}
+{% if alertas_setup %}
+<div class="mb-6 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-2xl overflow-hidden">
+    <div class="flex items-center gap-2.5 px-5 py-3.5 border-b border-amber-200 dark:border-amber-700/60">
+        <i data-lucide="triangle-alert" class="w-4 h-4 text-amber-500 shrink-0"></i>
+        <p class="text-sm font-semibold text-amber-800 dark:text-amber-300">
+            Configure sua escola antes de começar
+        </p>
+        <span class="ml-auto text-xs font-medium bg-amber-200 dark:bg-amber-800 text-amber-800 dark:text-amber-200 px-2 py-0.5 rounded-full">
+            {{ alertas_setup|length }} pendência{{ alertas_setup|length|pluralize }}
+        </span>
+    </div>
+    <div class="divide-y divide-amber-100 dark:divide-amber-800/40">
+        {% for alerta in alertas_setup %}
+        <div class="flex items-center gap-4 px-5 py-3.5">
+            <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-800/40 flex items-center justify-center shrink-0">
+                <i data-lucide="{{ alerta.icone }}" class="w-4 h-4 text-amber-600 dark:text-amber-400"></i>
+            </div>
+            <p class="flex-1 text-sm text-amber-800 dark:text-amber-300">{{ alerta.mensagem }}</p>
+            <a href="{{ alerta.url }}"
+               class="shrink-0 text-xs font-medium px-3 py-1.5 rounded-lg
+                      bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-amber-100
+                      hover:bg-amber-300 dark:hover:bg-amber-700 transition-colors whitespace-nowrap">
+                {{ alerta.label }} →
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
 {# ── Boas-vindas ──────────────────────────────────────────────────────────── #}
 <div class="mb-6">
     <h2 class="text-xl font-bold text-slate-900 dark:text-white">

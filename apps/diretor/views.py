@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views import View
 
 from apps.core.services.usuario_service import editar as editar_usuario
@@ -143,6 +144,59 @@ class DashboardView(DiretorRequiredMixin, View):
             .order_by('-criado_em')[:6]
         )
 
+        # ── Alertas de configuração inicial ──────────────────────────────────
+        alertas_setup = []
+
+        if not escola.segmentos.exists():
+            alertas_setup.append({
+                'mensagem': 'Nenhum segmento escolar cadastrado. Segmentos são necessários para criar séries e turmas.',
+                'url': reverse('escola:perfil'),
+                'label': 'Adicionar segmentos',
+                'icone': 'layers',
+            })
+
+        try:
+            escola.configuracao_academica
+        except Exception:
+            alertas_setup.append({
+                'mensagem': 'Configuração acadêmica não definida. Configure nota mínima, tipo de período e cálculo de média.',
+                'url': reverse('configuracao:academica'),
+                'label': 'Configurar agora',
+                'icone': 'settings',
+            })
+
+        try:
+            escola.configuracao_frequencia
+        except Exception:
+            alertas_setup.append({
+                'mensagem': 'Configuração de frequência não definida. Configure o percentual mínimo e modo de lançamento.',
+                'url': reverse('configuracao:frequencia'),
+                'label': 'Configurar agora',
+                'icone': 'settings',
+            })
+
+        al_planejamento = (
+            AnoLetivo.objects
+            .filter(escola=escola, status=StatusAnoLetivo.EM_PLANEJAMENTO)
+            .first()
+        ) if not ano_letivo else None
+        al_ref = ano_letivo or al_planejamento
+
+        if not al_ref:
+            alertas_setup.append({
+                'mensagem': 'Nenhum ano letivo cadastrado. O ano letivo é necessário para todos os módulos acadêmicos.',
+                'url': reverse('ano_letivo:listar'),
+                'label': 'Criar ano letivo',
+                'icone': 'calendar',
+            })
+        elif not al_ref.periodos.exists():
+            alertas_setup.append({
+                'mensagem': f'O ano letivo {al_ref.ano} não possui períodos letivos. Adicione os bimestres ou trimestres.',
+                'url': reverse('ano_letivo:detalhe', kwargs={'pk': al_ref.pk}),
+                'label': 'Adicionar períodos',
+                'icone': 'calendar-days',
+            })
+
         return render(request, self.template_name, self._ctx(
             request,
             total_alunos=total_alunos,
@@ -160,6 +214,7 @@ class DashboardView(DiretorRequiredMixin, View):
             avaliacoes_sem_nota=avaliacoes_sem_nota,
             turmas_sem_frequencia=turmas_sem_frequencia,
             logs_recentes=logs_recentes,
+            alertas_setup=alertas_setup,
         ))
 
 
