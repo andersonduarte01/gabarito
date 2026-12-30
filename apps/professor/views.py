@@ -116,6 +116,128 @@ class DashboardProfessorView(_ProfessorMixin, View):
         ))
 
 
+class MeuHorarioView(_ProfessorMixin, View):
+    template_name = 'professor/meu_horario.html'
+
+    _DIAS = [
+        (1, 'Segunda'), (2, 'Terça'), (3, 'Quarta'),
+        (4, 'Quinta'),  (5, 'Sexta'), (6, 'Sábado'),
+    ]
+
+    def get(self, request):
+        from apps.turma.models import HorarioAula, PeriodoAula
+        from apps.ano_letivo.models import AnoLetivo
+
+        try:
+            perfil = request.papel.perfil_professor
+        except Exception:
+            perfil = None
+
+        ano_letivo = AnoLetivo.objects.filter(
+            escola=request.escola, status='EM_ANDAMENTO'
+        ).first()
+
+        grade = []
+        periodos = []
+
+        if perfil and ano_letivo:
+            horarios = (
+                HorarioAula.objects
+                .filter(professor=perfil, ano_letivo=ano_letivo)
+                .select_related('periodo', 'materia', 'turma__serie')
+                .order_by('periodo__turno', 'periodo__numero', 'dia_semana')
+            )
+
+            periodo_ids = list(
+                dict.fromkeys(h.periodo_id for h in horarios)
+            )
+            periodos = list(
+                PeriodoAula.objects
+                .filter(pk__in=periodo_ids)
+                .order_by('turno', 'numero')
+            )
+
+            horario_map = {(h.periodo_id, h.dia_semana): h for h in horarios}
+
+            for periodo in periodos:
+                cells = []
+                for dia_val, dia_nome in self._DIAS:
+                    h = horario_map.get((periodo.pk, dia_val))
+                    cells.append({'dia': dia_val, 'dia_nome': dia_nome, 'horario': h})
+                grade.append({'periodo': periodo, 'cells': cells})
+
+        total_aulas = sum(
+            1 for row in grade for cell in row['cells'] if cell['horario']
+        )
+
+        return render(request, self.template_name, self._ctx(
+            request,
+            perfil=perfil,
+            ano_letivo=ano_letivo,
+            grade=grade,
+            dias=self._DIAS,
+            total_aulas=total_aulas,
+            active_nav='horario',
+        ))
+
+
+class HorarioProfessorView(_LeituraMixin, View):
+    """Calendário semanal de um professor — visível pelo Diretor/Funcionário."""
+    template_name = 'professor/horario_professor.html'
+
+    _DIAS = [
+        (1, 'Segunda'), (2, 'Terça'), (3, 'Quarta'),
+        (4, 'Quinta'),  (5, 'Sexta'), (6, 'Sábado'),
+    ]
+
+    def get(self, request, pk):
+        from apps.turma.models import HorarioAula, PeriodoAula
+        from apps.ano_letivo.models import AnoLetivo
+
+        perfil = get_object_or_404(
+            PerfilProfessor.objects.select_related('papel__vinculo__usuario'),
+            pk=pk, papel__vinculo__escola=request.escola,
+        )
+
+        ano_letivo = AnoLetivo.objects.filter(
+            escola=request.escola, status='EM_ANDAMENTO'
+        ).first()
+
+        grade = []
+
+        if ano_letivo:
+            horarios = (
+                HorarioAula.objects
+                .filter(professor=perfil, ano_letivo=ano_letivo)
+                .select_related('periodo', 'materia', 'turma__serie')
+                .order_by('periodo__turno', 'periodo__numero', 'dia_semana')
+            )
+            periodo_ids = list(dict.fromkeys(h.periodo_id for h in horarios))
+            periodos = list(
+                PeriodoAula.objects
+                .filter(pk__in=periodo_ids)
+                .order_by('turno', 'numero')
+            )
+            horario_map = {(h.periodo_id, h.dia_semana): h for h in horarios}
+            for periodo in periodos:
+                cells = [
+                    {'dia': d, 'dia_nome': n, 'horario': horario_map.get((periodo.pk, d))}
+                    for d, n in self._DIAS
+                ]
+                grade.append({'periodo': periodo, 'cells': cells})
+
+        total_aulas = sum(1 for row in grade for cell in row['cells'] if cell['horario'])
+
+        return render(request, self.template_name, self._ctx(
+            request,
+            perfil=perfil,
+            ano_letivo=ano_letivo,
+            grade=grade,
+            dias=self._DIAS,
+            total_aulas=total_aulas,
+        ))
+
+
 class MeuPerfilProfessorView(_ProfessorMixin, View):
     template_name = 'professor/meu_perfil.html'
 

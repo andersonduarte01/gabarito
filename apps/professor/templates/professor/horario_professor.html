@@ -1,0 +1,128 @@
+{% extends base_template %}
+
+{% block titulo %}Horário — {{ perfil.usuario.nome }}{% endblock %}
+{% block page_title %}Professores{% endblock %}
+
+{% block sidebar_nav %}
+{% include "diretor/_nav.html" with active="professores" %}
+{% endblock %}
+
+{% block conteudo %}
+
+<!-- Breadcrumb -->
+<div class="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 mb-6">
+    <a href="{% url 'professor:lista' %}" class="hover:text-[#0d6efd] transition-colors">Professores</a>
+    <i data-lucide="chevron-right" class="w-3 h-3"></i>
+    <a href="{% url 'professor:detalhe' perfil.pk %}" class="hover:text-[#0d6efd] transition-colors">{{ perfil.usuario.nome }}</a>
+    <i data-lucide="chevron-right" class="w-3 h-3"></i>
+    <span class="text-slate-600 dark:text-slate-300">Horário Semanal</span>
+</div>
+
+<!-- Cabeçalho -->
+<div class="flex items-center justify-between gap-4 mb-6">
+    <div>
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white">Horário Semanal</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            {{ perfil.usuario.nome }}
+            {% if ano_letivo %}
+            · Ano letivo {{ ano_letivo.ano }} — {{ ano_letivo.get_status_display }}
+            {% else %}
+            · Nenhum ano letivo em andamento
+            {% endif %}
+        </p>
+    </div>
+    <a href="{% url 'professor:detalhe' perfil.pk %}"
+       class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium
+              text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700
+              hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        Voltar ao perfil
+    </a>
+</div>
+
+{% if not ano_letivo %}
+<div class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-5 py-8 text-center">
+    <i data-lucide="calendar-off" class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-3"></i>
+    <p class="text-sm text-slate-500 dark:text-slate-400">Nenhum ano letivo em andamento.</p>
+</div>
+
+{% elif not grade %}
+<div class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-5 py-8 text-center">
+    <i data-lucide="calendar-x" class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-3"></i>
+    <p class="text-sm font-medium text-slate-700 dark:text-slate-300">Nenhum horário atribuído.</p>
+    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Configure a grade horária das turmas deste professor.</p>
+</div>
+
+{% else %}
+
+<!-- Grade semanal -->
+<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+
+    <!-- Cabeçalho dias -->
+    <div class="grid border-b border-slate-200 dark:border-slate-700"
+         style="grid-template-columns: 7rem repeat(6, 1fr);">
+        <div class="px-4 py-3 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+            Período
+        </div>
+        {% for dia_val, dia_nome in dias %}
+        <div class="px-2 py-3 text-center text-xs font-semibold text-slate-600 dark:text-slate-300 border-l border-slate-100 dark:border-slate-700">
+            {{ dia_nome }}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Linhas de período -->
+    {% for row in grade %}
+    <div class="grid border-b border-slate-100 dark:border-slate-700/60 last:border-0"
+         style="grid-template-columns: 7rem repeat(6, 1fr);">
+
+        <div class="px-4 py-3 border-r border-slate-100 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/80">
+            <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {{ row.periodo.numero }}º período
+            </p>
+            <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5 whitespace-nowrap">
+                {{ row.periodo.hora_inicio|time:"H:i" }} – {{ row.periodo.hora_fim|time:"H:i" }}
+            </p>
+        </div>
+
+        {% for cell in row.cells %}
+        <div class="px-2 py-2 border-l border-slate-100 dark:border-slate-700 flex items-center justify-center min-h-[3.5rem]">
+            {% if cell.horario %}
+            <div class="w-full rounded-lg bg-violet-50 dark:bg-violet-900/30 border border-violet-100 dark:border-violet-800/60 px-2 py-1.5 text-center">
+                <p class="text-xs font-semibold text-violet-700 dark:text-violet-300 leading-snug truncate">
+                    {{ cell.horario.materia.nome }}
+                </p>
+                <p class="text-xs text-violet-500 dark:text-violet-400 truncate mt-0.5">
+                    {{ cell.horario.turma.nome }}
+                </p>
+            </div>
+            {% else %}
+            <span class="w-3 h-px bg-slate-200 dark:bg-slate-700 block mx-auto"></span>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+    </div>
+    {% endfor %}
+
+</div>
+
+<!-- Resumo -->
+<div class="mt-4 grid grid-cols-3 gap-3">
+    <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Aulas por semana</p>
+        <p class="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{{ total_aulas }}</p>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Períodos na grade</p>
+        <p class="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{{ grade|length }}</p>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Ano letivo</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">{{ ano_letivo.ano }}</p>
+    </div>
+</div>
+
+{% endif %}
+
+{% endblock %}

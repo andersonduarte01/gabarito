@@ -129,6 +129,25 @@
             </p>
         </div>
 
+        <a href="{% url 'professor:meu_horario' %}"
+           class="flex items-center gap-4 p-5 rounded-2xl border transition-all group
+                  bg-indigo-50 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-800
+                  hover:bg-indigo-100 dark:hover:bg-indigo-900/40">
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center shrink-0
+                        group-hover:bg-indigo-200 dark:group-hover:bg-indigo-900/60 transition-colors">
+                <i data-lucide="calendar-range" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+            </div>
+            <div class="min-w-0">
+                <p class="text-sm font-semibold text-indigo-700 dark:text-indigo-300 leading-tight">
+                    Meu Horário Semanal
+                </p>
+                <p class="text-xs text-indigo-500 dark:text-indigo-400 mt-0.5">
+                    Ver grade de aulas
+                </p>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-indigo-400 dark:text-indigo-500 ml-auto shrink-0"></i>
+        </a>
+
     </div>
 
     <!-- Coluna direita -->

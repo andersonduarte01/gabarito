@@ -5,6 +5,7 @@ app_name = 'professor'
 
 urlpatterns = [
     path('dashboard/',   views.DashboardProfessorView.as_view(),  name='dashboard'),
+    path('meu-horario/', views.MeuHorarioView.as_view(),          name='meu_horario'),
     path('meu-perfil/',  views.MeuPerfilProfessorView.as_view(),  name='meu_perfil'),
     path('',                                             views.ListarProfessoresView.as_view(),  name='lista'),
     path('criar/',                                       views.CriarProfessorView.as_view(),     name='criar'),
@@ -16,4 +17,5 @@ urlpatterns = [
     path('<int:pk>/formacao/adicionar/',                 views.AdicionarFormacaoView.as_view(),  name='formacao_adicionar'),
     path('<int:pk>/formacao/<int:formacao_pk>/remover/', views.RemoverFormacaoView.as_view(),    name='formacao_remover'),
     path('<int:pk>/vinculos/',                           views.GerenciarVinculosView.as_view(),  name='vinculos'),
+    path('<int:pk>/horario/',                            views.HorarioProfessorView.as_view(),   name='horario'),
 ]
