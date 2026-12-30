@@ -33,8 +33,12 @@ class ResultadoPeriodo(models.Model):
         'ano_letivo.AnoLetivo', on_delete=models.CASCADE,
         related_name='resultados_periodo', verbose_name='Ano Letivo',
     )
+    media_parcial      = models.DecimalField(
+        'Média Parcial (sem recuperação)', max_digits=5, decimal_places=2,
+        null=True, blank=True,
+    )
     media_periodo      = models.DecimalField(
-        'Média do Período', max_digits=5, decimal_places=2,
+        'Média do Período (final)', max_digits=5, decimal_places=2,
         null=True, blank=True,
     )
     frequencia_percentual = models.DecimalField(

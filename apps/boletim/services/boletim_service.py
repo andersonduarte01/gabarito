@@ -37,7 +37,14 @@ def _media(notas_qs, tipo_calculo):
 def calcular_periodo(aluno, materia, periodo_letivo):
     """
     Recalculates ResultadoPeriodo for one aluno/materia/period.
-    Called automatically after note entry if the avaliação has a periodo_letivo.
+
+    Lógica em duas etapas:
+      1. media_parcial  — média das avaliações normais (PROVA, TRABALHO, SEMINARIO, ATIVIDADE)
+      2. media_periodo  — média final após aplicar recuperação (se necessário)
+
+    Tipos de recuperação (ConfiguracaoAcademica.tipo_recuperacao):
+      SUBSTITUICAO — media_periodo = max(media_parcial, nota_recuperacao)
+      COMPOSICAO   — media_periodo = (media_parcial + nota_recuperacao) / 2
     """
     from apps.avaliacao.models import Avaliacao, NotaAluno
     from apps.aluno.models import MatriculaTurma
@@ -56,32 +63,38 @@ def calcular_periodo(aluno, materia, periodo_letivo):
 
     escola = matricula.turma.escola
     config = _get_config(escola)
-    nota_minima      = config.nota_minima_aprovacao     if config else Decimal('5.0')
-    nota_minima_rec  = config.nota_minima_recuperacao   if config else Decimal('3.0')
-    exige_rec        = config.exige_recuperacao         if config else True
-    tipo_calculo     = config.tipo_calculo_media        if config else 'SIMPLES'
+    nota_minima      = config.nota_minima_aprovacao    if config else Decimal('5.0')
+    nota_minima_rec  = config.nota_minima_recuperacao  if config else Decimal('3.0')
+    exige_rec        = config.exige_recuperacao        if config else True
+    tipo_calculo     = config.tipo_calculo_media       if config else 'SIMPLES'
+    tipo_rec         = config.tipo_recuperacao         if config else 'SUBSTITUICAO'
 
     from apps.configuracao.models import ConfiguracaoFrequencia
     try:
-        cfg_freq = ConfiguracaoFrequencia.objects.get(escola=escola)
+        cfg_freq    = ConfiguracaoFrequencia.objects.get(escola=escola)
         freq_minima = cfg_freq.percentual_minimo_frequencia
     except ConfiguracaoFrequencia.DoesNotExist:
         freq_minima = Decimal('75.0')
 
-    avaliacoes = Avaliacao.objects.filter(
+    # Separar avaliações normais das de recuperação
+    todas_avaliacoes = Avaliacao.objects.filter(
         turma=matricula.turma,
         materia=materia,
         periodo_letivo=periodo_letivo,
     )
-    notas_qs = (
+    avaliacoes_normais = todas_avaliacoes.exclude(tipo='RECUPERACAO')
+    avaliacoes_rec     = todas_avaliacoes.filter(tipo='RECUPERACAO')
+
+    # Etapa 1 — média parcial (sem recuperação)
+    notas_normais_qs = (
         NotaAluno.objects
-        .filter(avaliacao__in=avaliacoes, aluno=aluno, ausente=False)
+        .filter(avaliacao__in=avaliacoes_normais, aluno=aluno, ausente=False)
         .exclude(nota__isnull=True)
+        .select_related('avaliacao')
     )
+    media_parcial = _media(notas_normais_qs, tipo_calculo)
 
-    media = _media(notas_qs, tipo_calculo)
-
-    # Get real frequency (M18 — falls back to 100% when no registros exist)
+    # Frequência
     try:
         from apps.frequencia.services import frequencia_service
         frequencia_calc = frequencia_service.calcular_percentual(aluno, materia, periodo_letivo)
@@ -90,24 +103,56 @@ def calcular_periodo(aluno, materia, periodo_letivo):
 
     freq_reprovado = frequencia_calc < freq_minima
 
-    if media is None:
-        situacao = SituacaoPeriodo.EM_CURSO
+    # Etapa 2 — situação e média final
+    if media_parcial is None:
+        situacao     = SituacaoPeriodo.EM_CURSO
+        media_periodo = None
+
     elif freq_reprovado:
-        situacao = SituacaoPeriodo.REPROVADO
-    elif media >= nota_minima:
-        situacao = SituacaoPeriodo.APROVADO
-    elif exige_rec and media >= nota_minima_rec:
-        situacao = SituacaoPeriodo.RECUPERACAO
+        situacao      = SituacaoPeriodo.REPROVADO
+        media_periodo = media_parcial
+
+    elif media_parcial >= nota_minima:
+        situacao      = SituacaoPeriodo.APROVADO
+        media_periodo = media_parcial
+
+    elif exige_rec and media_parcial >= nota_minima_rec:
+        # Zona de recuperação — verificar se nota de recuperação já foi lançada
+        notas_rec_qs = (
+            NotaAluno.objects
+            .filter(avaliacao__in=avaliacoes_rec, aluno=aluno, ausente=False)
+            .exclude(nota__isnull=True)
+            .order_by('-nota')
+        )
+        if not notas_rec_qs.exists():
+            # Recuperação pendente
+            situacao      = SituacaoPeriodo.RECUPERACAO
+            media_periodo = media_parcial
+        else:
+            nota_rec = notas_rec_qs.first().nota
+            if tipo_rec == 'SUBSTITUICAO':
+                media_periodo = max(media_parcial, nota_rec)
+            else:  # COMPOSICAO
+                media_periodo = (media_parcial + nota_rec) / 2
+
+            situacao = (
+                SituacaoPeriodo.APROVADO
+                if media_periodo >= nota_minima
+                else SituacaoPeriodo.REPROVADO
+            )
+
     else:
-        situacao = SituacaoPeriodo.REPROVADO
+        situacao      = SituacaoPeriodo.REPROVADO
+        media_periodo = media_parcial
 
     resultado, _ = ResultadoPeriodo.objects.update_or_create(
         aluno=aluno, materia=materia, periodo_letivo=periodo_letivo,
         defaults={
-            'ano_letivo':             ano_letivo,
-            'media_periodo':          media,
-            'frequencia_percentual':  frequencia_calc,
-            'situacao_periodo':       situacao,
+            'ano_letivo':            ano_letivo,
+            'media_parcial':         media_parcial,
+            'media_periodo':         media_periodo,
+            'frequencia_percentual': frequencia_calc,
+            'situacao_periodo':      situacao,
         },
     )
     return resultado

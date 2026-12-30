@@ -12,6 +12,11 @@ class TipoCalculoMedia(models.TextChoices):
     PONDERADA = 'PONDERADA', 'Ponderada'
 
 
+class TipoRecuperacao(models.TextChoices):
+    SUBSTITUICAO = 'SUBSTITUICAO', 'Substituição (max entre parcial e recuperação)'
+    COMPOSICAO   = 'COMPOSICAO',   'Composição (média entre parcial e recuperação)'
+
+
 class ModoLancamentoFrequencia(models.TextChoices):
     DIARIO  = 'DIARIO',  'Diário'
     SEMANAL = 'SEMANAL', 'Semanal'
@@ -60,6 +65,12 @@ class ConfiguracaoAcademica(models.Model):
         max_digits=5,
         decimal_places=2,
         default=3.0,
+    )
+    tipo_recuperacao         = models.CharField(
+        'Tipo de Recuperação',
+        max_length=15,
+        choices=TipoRecuperacao.choices,
+        default=TipoRecuperacao.SUBSTITUICAO,
     )
 
     class Meta:
